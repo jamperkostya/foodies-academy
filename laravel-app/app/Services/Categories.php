@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Lang;
+use App\Support\WpHtml;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -111,7 +112,12 @@ class Categories
             return null;
         }
 
+        // The "Description" of the page's language's term, as HTML.
+        $description = WpHtml::render($this->db->table('term_taxonomy')
+            ->where('term_id', $category['ownId'])->where('taxonomy', $term->taxonomy)->value('description'));
+
         return $category
+            + ['description' => $description]
             + ['seoText' => app(SeoText::class)->forTerm($category['ownId']), 'seo' => app(Seo::class)->forTerm($term->taxonomy, $category['wpSlug'])]
             + ['translations' => app(Translations::class)->termSlugs((int) $term->term_id)]
             + app(Recipes::class)->paginate($posts, $page, $perPage);

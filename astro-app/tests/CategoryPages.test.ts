@@ -106,4 +106,33 @@ describe("/category/[slug]", () => {
 		expect(html).toMatch(new RegExp(`href="${base}"[^>]*rel="prev"`));
 		expect(html).toMatch(/pagination__link--current[^>]*>2</);
 	});
+
+	const render = async (data: object, page?: string) => {
+		vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data })));
+		return (await AstroContainer.create()).renderToString(CategoryPage, { params: { slug: france.slug, page } });
+	};
+	const texts = { ...france, description: '<p>О <a href="/recipe/x">кухне</a></p>', seoText: "<p>SEO про Францию</p>" };
+
+	it("shows the category's description in the hero, after the recipe count", async () => {
+		expect(await render(texts)).toMatch(/page-hero__desc"[^>]*>\s*<p[^>]*>50 рецептов с пошаговыми фото\.<\/p>\s*<p>О <a href="\/recipe\/x">кухне<\/a><\/p>/);
+	});
+
+	it("puts the SEO text after the recipes in the markup, marked to be shown first", async () => {
+		const html = await render(texts);
+
+		expect(html).toContain("category-page--seo");
+		expect(html.indexOf("SEO про Францию")).toBeGreaterThan(html.indexOf('href="/recipe/ratatouille"'));
+	});
+
+	it.each([
+		["without texts", { ...france, description: "", seoText: "" }, undefined],
+		["on later pages", texts, "page/2"],
+	])("has only the recipe count and the recipes %s", async (_, data, page) => {
+		const html = await render(data, page);
+
+		expect(html).not.toContain("О <a");
+		expect(html).not.toContain("category-page--seo");
+		expect(html).not.toContain("SEO про");
+		expect(html).toContain("50 рецептов с пошаговыми фото.");
+	});
 });
