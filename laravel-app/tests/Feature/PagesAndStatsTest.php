@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Cache;
 use Tests\SiteTestCase;
 
 class PagesAndStatsTest extends SiteTestCase
@@ -36,6 +37,17 @@ class PagesAndStatsTest extends SiteTestCase
             ->assertJsonPath('data.name', 'Супы')
             ->assertJsonPath('data.seoText', '<p>Всё о супах</p>')
             ->assertJsonPath('data.recipes.0.slug', 'borscht');
+    }
+
+    public function test_category_page_with_the_description_of_the_term(): void
+    {
+        $soups = $this->term('course', 'soups', 'Супы', [$this->recipe('borscht')]);
+        $this->getJson('/api/categories/soups')->assertJsonPath('data.description', '');
+
+        $this->site()->table('term_taxonomy')->where('term_id', $soups)->update(['description' => "О супах\n\nИ бульонах"]);
+        Cache::flush();
+
+        $this->getJson('/api/categories/soups')->assertJsonPath('data.description', "<p>О супах</p>\n<p>И бульонах</p>");
     }
 
     public function test_category_images_from_both_theme_fields(): void

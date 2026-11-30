@@ -67,7 +67,10 @@ class EnglishApiTest extends SiteTestCase
     public function test_english_terms_and_strings(): void
     {
         $this->getJson('/api/categories?type=course&lang=en')->assertJsonPath('data.0.name', 'Soups')->assertJsonPath('data.0.count', 1);
+        $this->site()->table('term_taxonomy')->whereIn('term_id', $this->site()->table('terms')->where('slug', 'supy')->pluck('term_id'))->update(['description' => 'О супах']);
+        $this->site()->table('term_taxonomy')->whereIn('term_id', $this->site()->table('terms')->where('slug', 'soups')->pluck('term_id'))->where('taxonomy', 'course')->update(['description' => 'About soups']);
         $this->getJson('/api/categories/soups?lang=en')->assertJsonPath('data.recipes.0.slug', 'ukrainian-borscht')->assertJsonPath('data.translations', ['ru' => 'supy', 'en' => 'soups']);
+        $this->getJson('/api/categories/soups?lang=en')->assertJsonPath('data.description', '<p>About soups</p>');
         $this->getJson('/api/categories/supy?lang=en')->assertNotFound();
         // Translated, but no recipe is: no English page to link to.
         $pizza = $this->term('course', 'pizza', 'Пицца', [$this->recipe('margarita')]);

@@ -5,15 +5,22 @@
 interface Props {
 	eyebrow?: string;
 	description?: string;
+	// HTML from our own WordPress, shown after the description.
+	html?: string;
 }
 
-const { eyebrow, description } = Astro.props;
+const { eyebrow, description, html } = Astro.props;
 ---
 <section class="page-hero">
 	<div class="container">
 		{eyebrow && <p class="page-hero__eyebrow">{eyebrow}</p>}
 		<h1 class="page-hero__title"><slot /></h1>
-		{description && <p class="page-hero__desc">{description}</p>}
+		{(description || html) && (
+			<div class="page-hero__desc">
+				{description && <p>{description}</p>}
+				{html && <Fragment set:html={html} />}
+			</div>
+		)}
 	</div>
 </section>
 
@@ -56,5 +63,16 @@ const { eyebrow, description } = Astro.props;
 	font-size: 15px;
 	line-height: 1.7;
 	color: var(--color-grey-dark);
+	// Text from WordPress has no scope attribute.
+	:global(p) {
+		margin: 0;
+	}
+	:global(* + p) {
+		margin-top: 12px;
+	}
+	:global(a) {
+		color: var(--color-red);
+		text-decoration: underline;
+	}
 }
 </style>
