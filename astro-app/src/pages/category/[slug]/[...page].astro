@@ -65,6 +65,11 @@ const sortOptions = [
 	</PageHero>
 	
 	<div class:list={["category-page", { "category-page--seo": seoText }]}>
+		{seoText && (
+			<div class="category-page__seo">
+				<SEOTextSection html={seoText} />
+			</div>
+		)}
 		<section class="catalog section-item">
 			<SortBar
 				count={category.total}
@@ -80,23 +85,18 @@ const sortOptions = [
 				<p class="category-empty">{t(lang, "В этой категории пока нет рецептов.")}</p>
 			)}
 		</section>
-		{seoText && (
-			<div class="category-page__seo">
-				<SEOTextSection html={seoText} />
-			</div>
-		)}
 	</div>
 </BaseLayout>
 
 <style lang="less">
-// The SEO text follows the recipes in the markup and is shown above them.
+// The SEO text comes before the recipes in the markup and is shown after them.
 .category-page--seo {
 	display: flex;
 	flex-direction: column;
-	.category-page__seo {
+	.catalog {
 		order: 1;
 	}
-	.catalog {
+	.category-page__seo {
 		order: 2;
 	}
 }
