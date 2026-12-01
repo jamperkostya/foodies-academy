@@ -29,10 +29,10 @@ const { html } = Astro.props;
 }
 
 .seo-text__body {
-	font-size: 20px;
-	line-height: 1.4;
+	font-size: 16px;
+	line-height: 1.5;
 	&.is-collapsed {
-		max-height: 7em;
+		max-height: 7.5em;
 		overflow: hidden;
 		mask-image: linear-gradient(#000 60%, transparent);
 	}
@@ -51,6 +51,12 @@ const { html } = Astro.props;
 	:global(h2), :global(h3), :global(h4) {
 		margin: 24px 0 8px;
 		line-height: 1.2;
+	}
+	:global(h2) {
+		font-size: 22px;
+	}
+	:global(h3) {
+		font-size: 18px;
 	}
 	:global(a) {
 		color: var(--color-red);

@@ -117,11 +117,12 @@ describe("/category/[slug]", () => {
 		expect(await render(texts)).toMatch(/page-hero__desc"[^>]*>\s*<p[^>]*>50 рецептов с пошаговыми фото\.<\/p>\s*<p>О <a href="\/recipe\/x">кухне<\/a><\/p>/);
 	});
 
-	it("puts the SEO text after the recipes in the markup, marked to be shown first", async () => {
+	it("puts the SEO text before the recipes in the markup, marked to be shown after them", async () => {
 		const html = await render(texts);
 
 		expect(html).toContain("category-page--seo");
-		expect(html.indexOf("SEO про Францию")).toBeGreaterThan(html.indexOf('href="/recipe/ratatouille"'));
+		expect(html).toContain("SEO про Францию");
+		expect(html.indexOf("SEO про Францию")).toBeLessThan(html.indexOf('href="/recipe/ratatouille"'));
 	});
 
 	it.each([
