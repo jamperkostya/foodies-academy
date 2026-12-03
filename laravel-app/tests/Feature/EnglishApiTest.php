@@ -76,7 +76,7 @@ class EnglishApiTest extends SiteTestCase
         $pizza = $this->term('course', 'pizza', 'Пицца', [$this->recipe('margarita')]);
         $this->translateTerm($pizza, $this->term('course', 'pizza-2', 'Pizza'));
         $this->getJson('/api/categories/pizza')->assertJsonPath('data.translations', ['ru' => 'pizza']);
-        // Nothing else is translated yet.
+        // Only translated news is listed.
         $this->getJson('/api/news?lang=en')->assertExactJson(['data' => []]);
 
         $en = $this->site()->table('terms')->where('slug', 'en')->value('term_id');
