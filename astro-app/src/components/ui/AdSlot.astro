@@ -10,6 +10,8 @@ interface Props {
 	host?: string;
 	// In-feed unit's data-ad-layout-key: it sizes itself to the card it sits in.
 	layoutKey?: string;
+	// Lets AdSense widen a mobile ad to the whole screen. Off where the ad must stay in its box (a carousel slide).
+	fullWidth?: boolean;
 	class?: string;
 }
 
@@ -17,7 +19,7 @@ const PRODUCTION_HOST = "foodies.academy";
 // Same publisher as public/ads.txt.
 const CLIENT = "ca-pub-5409964786388188";
 
-const { unit, host, layoutKey, class: className } = Astro.props;
+const { unit, host, layoutKey, fullWidth = true, class: className } = Astro.props;
 const live = host === PRODUCTION_HOST;
 ---
 
@@ -28,7 +30,7 @@ const live = host === PRODUCTION_HOST;
 				{layoutKey ? (
 					<ins class="ad-slot__unit" data-ad-client={CLIENT} data-ad-slot={unit} data-ad-format="fluid" data-ad-layout-key={layoutKey} />
 				) : (
-					<ins class="ad-slot__unit" data-ad-client={CLIENT} data-ad-slot={unit} data-ad-format="auto" data-full-width-responsive="true" />
+					<ins class="ad-slot__unit" data-ad-client={CLIENT} data-ad-slot={unit} data-ad-format="auto" data-full-width-responsive={String(fullWidth)} />
 				)}
 			</aside>
 		)

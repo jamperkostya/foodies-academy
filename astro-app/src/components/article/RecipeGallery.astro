@@ -42,7 +42,7 @@ const { title, photos, youtubeId, adUnit, host } = Astro.props;
 			{/* AdSlot fills the unit once it comes into view: here, when the slide is scrolled to. */}
 			<div class="carousel__slide carousel__slide--ad no-print">
 				<span class="carousel__ad-label">{t(lang, "Реклама")}</span>
-				<AdSlot unit={adUnit} host={host} class="carousel__ad" />
+				<AdSlot unit={adUnit} host={host} fullWidth={false} class="carousel__ad" />
 			</div>
 		</div>
 		<button type="button" class="carousel__arrow carousel__arrow--prev no-print" aria-label={t(lang, "Предыдущее фото")}>
@@ -81,11 +81,16 @@ const { title, photos, youtubeId, adUnit, host } = Astro.props;
 	inset: 0;
 }
 
+// AdSense writes "height: auto !important" into the ad slide's ancestors (track, carousel) once its ad
+// loads, and the track then grows to the photos' own height. Absolutely positioned with inset 0, "auto"
+// still means the box of the hero, so the photos keep their crop.
 .carousel--gallery {
-	height: 100%;
+	position: absolute;
+	inset: 0;
 	.carousel__track {
+		position: absolute;
+		inset: 0;
 		display: flex;
-		height: 100%;
 		overflow-x: auto;
 		overflow-y: hidden;
 		scroll-snap-type: x mandatory;
@@ -111,6 +116,8 @@ const { title, photos, youtubeId, adUnit, host } = Astro.props;
 		scroll-snap-align: start;
 	}
 	.carousel__slide--ad {
+		// Whatever size AdSense gives its ad, it stays inside the slide.
+		contain: strict;
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
