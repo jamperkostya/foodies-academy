@@ -15,7 +15,7 @@ const description = news.length
 	? `${news.length} ${pluralOf(lang, news.length, [t(lang, "новость"), t(lang, "новости"), t(lang, "новостей")])} Foodies Academy: события, продукты и кулинарные тренды.`
 	: t(lang, "Новости Foodies Academy: события, продукты и кулинарные тренды.");
 ---
-<BaseLayout title={t(lang, "Новости")} description={description} breadcrumbs={[{ label: t(lang, "Новости") }]}>
+<BaseLayout bilingual title={t(lang, "Новости")} description={description} breadcrumbs={[{ label: t(lang, "Новости") }]}>
 	<PageHero slot="hero" eyebrow={t(lang, "Журнал")} description={description}>
 		<span class="page-hero__accent">{t(lang, "Новости")}</span>
 	</PageHero>
@@ -26,7 +26,12 @@ const description = news.length
 				{news.map((item) => <NewsCard news={item} />)}
 			</CardGrid>
 		) : (
-			<p class="news-list__empty">{t(lang, "Новостей пока нет — загляните в")}{" "}<a href={localize(lang, "/blog")}>{t(lang, "блог")}</a>.</p>
+			<p class="news-list__empty">
+				{/* The blog is Russian only. */}
+				{lang === "ru"
+					? <Fragment>{t(lang, "Новостей пока нет — загляните в")}{" "}<a href={localize(lang, "/blog")}>{t(lang, "блог")}</a>.</Fragment>
+					: t(lang, "Новостей пока нет.")}
+			</p>
 		)}
 	</section>
 </BaseLayout>

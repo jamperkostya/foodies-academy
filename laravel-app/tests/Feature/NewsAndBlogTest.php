@@ -87,4 +87,40 @@ class NewsAndBlogTest extends SiteTestCase
         $this->getJson('/api/recipes/slugs')->assertJsonPath('data', ['new-recipe']);
         $this->getJson('/api/stats')->assertJsonPath('data.recipes', 1);
     }
+
+    public function test_english_news_is_the_translation(): void
+    {
+        $author = $this->user('kostya', 'Константин');
+        $photo = $this->makePost('attachment', 'site');
+        $this->meta($photo, '_wp_attachment_metadata', serialize(['file' => '2026/12/site.jpg']));
+        $ru = $this->makePost('news', 'novyj-sajt', ['post_title' => 'Новый сайт', 'post_content' => 'Мы обновились', 'post_author' => $author, 'post_date' => '2026-12-01 10:00:00'], ['_thumbnail_id' => (string) $photo]);
+        $en = $this->makePost('news', 'new-website', ['post_title' => 'New website', 'post_content' => 'We have a new site', 'post_author' => $author, 'post_date' => '2026-12-02 10:00:00']);
+        $this->translate($ru, $en);
+        $this->term('news_category', 'sobytiya', 'События', [$ru]);
+        $this->term('news_category', 'events', 'Events', [$en]);
+        $this->makePost('news', 'tolko-po-russki', ['post_title' => 'Только по-русски']);
+        $this->comment($ru, 'Анна');
+        $this->comment($en, 'Ann');
+
+        $this->getJson('/api/news?lang=en')
+            ->assertJsonPath('data.*.slug', ['new-website'])
+            ->assertJsonPath('data.0.title', 'New website')
+            ->assertJsonPath('data.0.excerpt', 'We have a new site')
+            ->assertJsonPath('data.0.category', 'Events')
+            ->assertJsonPath('data.0.dateText', 'December 1, 2026')
+            // The original's cover when the translation has none.
+            ->assertJsonPath('data.0.image', 'https://uploads.test/2026/12/site.jpg');
+        $this->getJson('/api/news/slugs?lang=en')->assertExactJson(['data' => ['new-website']]);
+        $this->getJson('/api/news/new-website?lang=en')
+            ->assertJsonPath('data.content', '<p>We have a new site</p>')
+            ->assertJsonPath('data.comments.*.name', ['Ann'])
+            ->assertJsonPath('data.seo', null)
+            ->assertJsonPath('data.translations', ['ru' => 'novyj-sajt', 'en' => 'new-website']);
+        $this->getJson('/api/news/novyj-sajt?lang=en')->assertNotFound();
+        $this->getJson('/api/news/new-website')->assertNotFound();
+        $this->getJson('/api/news')->assertJsonPath('data.*.slug', ['novyj-sajt', 'tolko-po-russki']);
+
+        $this->postJson('/api/news/new-website/comments?lang=en', ['name' => 'Bob', 'text' => 'Nice one'])->assertCreated();
+        $this->assertSame(1, $this->site()->table('comments')->where('comment_post_ID', $en)->where('comment_author', 'Bob')->count());
+    }
 }

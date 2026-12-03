@@ -43,12 +43,13 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 		collections: () => terms("/collections", "/collections"),
 	};
 	if (lang !== "ru") {
-		// News, videos, the blog and kitchen hacks are not translated yet; site pages only those
-		// with a translation (/api/pages lists them).
+		// Videos, the blog and kitchen hacks are not translated yet; news and site pages only those
+		// with a translation (the API lists only them).
 		return {
-			pages: async () => [...["/", "/categories", "/kitchens", "/authors"].map((path) => ({ path: at(path) })), ...(await terms("/pages", ""))],
+			pages: async () => [...["/", "/categories", "/kitchens", "/authors", "/news"].map((path) => ({ path: at(path) })), ...(await terms("/pages", ""))],
 			...common,
 			authors: () => terms("/authors", "/author"),
+			articles: async () => paths("/news", await load<string[]>(lang, "/news/slugs")),
 		};
 	}
 

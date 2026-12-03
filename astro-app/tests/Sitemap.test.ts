@@ -49,6 +49,20 @@ describe("sitemaps", () => {
 		expect(authors).not.toContain("/author/admin");
 	});
 
+	it("English articles are the translated news, without the blog", async () => {
+		vi.stubGlobal("fetch", async (url: string) => {
+			const { pathname, searchParams } = new URL(url);
+			const english = searchParams.get("lang") === "en";
+			const data: Record<string, string[]> = { "/api/news/slugs": english ? ["new-website"] : ["novyj-sajt"], "/api/blog/slugs": ["mango"] };
+			return new Response(JSON.stringify({ data: data[pathname] ?? [] }));
+		});
+
+		const articles = await read("en-articles");
+		expect(articles).toContain("<loc>https://foodies.academy/en/news/new-website</loc>");
+		expect(articles).not.toContain("mango");
+		expect(await read("en-pages")).toContain("<loc>https://foodies.academy/en/news</loc>");
+	});
+
 	it("leaves out thin ingredients", async () => {
 		vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify({ data: API[new URL(url).pathname.replace(/^\/api/, "")] ?? [] })));
 

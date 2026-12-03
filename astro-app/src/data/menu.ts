@@ -73,7 +73,7 @@ async function build(lang: Lang, ru: { courses: Term[]; countries: Term[] } | nu
 				{ title: 'Лайфхаки', href: '/lifehacks' },
 				{ title: 'Видеорецепты', href: '/video' },
 			]
-		: [];
+		: [{ title: t(lang, 'Новости'), href: localize(lang, '/news') }];
 
 	return {
 		columns: [

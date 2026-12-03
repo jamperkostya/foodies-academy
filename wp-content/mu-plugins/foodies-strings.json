@@ -553,6 +553,10 @@
 		"client": true
 	},
 	{
+		"ru": "Новостей пока нет.",
+		"en": "No news yet."
+	},
+	{
 		"ru": "Новостей пока нет — загляните в",
 		"en": "No news yet — have a look at"
 	},

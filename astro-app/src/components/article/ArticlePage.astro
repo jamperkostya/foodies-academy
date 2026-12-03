@@ -16,7 +16,7 @@ import Avatar from "../ui/Avatar.astro";
 import AdSlot from "../ui/AdSlot.astro";
 import { AD_UNITS } from "../../data/ads";
 import type { Article } from "../../types/article";
-import { langOf, localize, pluralOf, t, viewsText } from "../../i18n";
+import { langOf, localize, pluralOf, t, viewsText, withLang, type Lang } from "../../i18n";
 const lang = langOf(Astro.url);
 
 interface Props {
@@ -40,12 +40,18 @@ const similar = others
 	.slice(0, 3)
 	.map((item) => ({ title: item.title, meta: [item.category, item.dateText].filter(Boolean).join(" · "), image: item.image, href: `${section.href}/${item.slug}` }));
 
+// The language switcher: news is translated, the blog is Russian only (no /en/blog pages).
+const translations = section.api === "news"
+	? Object.fromEntries(Object.entries(article.translations ?? {}).map(([code, slug]) => [code, localize(code as Lang, `${section.href}/${slug}`)]))
+	: undefined;
+
 // Same placeholder as the cards use for posts without a cover.
 const image = article.image || "https://foodies.academy/wp-content/uploads/2025/11/mat-300x300.jpeg";
 ---
 
 <BaseLayout
 	seo={article.seo}
+	translations={translations}
 	image={article.image || undefined}
 	type="article"
 	title={article.title}
@@ -91,7 +97,7 @@ const image = article.image || "https://foodies.academy/wp-content/uploads/2025/
 					emptyText={t(lang, "Станьте первым, кто оставит комментарий")}
 					countId="commentsCount"
 					countForms={commentForms}
-					action={localize(lang, `${PUBLIC_API_URL}/${section.api}/${article.slug}/comments`)}
+					action={withLang(lang, `${PUBLIC_API_URL}/${section.api}/${article.slug}/comments`)}
 				/>
 			</ContentBlock>
 

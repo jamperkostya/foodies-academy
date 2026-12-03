@@ -23,4 +23,5 @@ export interface Article {
   comments?: Review[];
   seoText?: string;
   seo?: Seo | null;
+  translations?: Partial<Record<'ru' | 'en', string>>; // its slug in each language it is published in
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Lang;
 use App\Support\WpHtml;
 use App\Support\YouTubeUrl;
 use Illuminate\Database\ConnectionInterface;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Published WordPress articles of one post type: news (post_type "news") and the blog (ordinary
  * posts). Arrays match the Article type in astro-app/src/types/article.ts.
+ *
+ * Another language lists the Russian articles that have a published translation into it
+ * (Polylang): texts, address, rubric, cover and comments are the translation's; date, author
+ * and views the original's.
  */
 abstract class Articles
 {
@@ -47,11 +52,18 @@ abstract class Articles
     /** Slugs of all of them, for building the pages. */
     public function getSlugs(): array
     {
-        return $this->query()->orderByDesc('p.post_date')->pluck('p.post_name')->all();
+        $posts = $this->query()->orderByDesc('p.post_date')->get(['p.ID', 'p.post_name']);
+        $translated = app(Translations::class)->posts($posts->pluck('ID')->all());
+
+        return $posts->map(fn ($post) => $translated[$post->ID]->post_name ?? $post->post_name)->all();
     }
 
+    /** The post a comment on the page $slug goes to: in another language the translation. */
     public function getId(string $slug): ?int
     {
+        if (! Lang::isDefault()) {
+            return $this->find($slug)['id'] ?? null;
+        }
         $id = $this->query()->where('p.post_name', $slug)->value('p.ID');
 
         return $id ? (int) $id : null;
@@ -60,17 +72,49 @@ abstract class Articles
     /** One article with its HTML, approved comments, SEO text and Yoast fields, or null. */
     public function getBySlug(string $slug): ?array
     {
-        $post = $this->query()->where('p.post_name', $slug)->first(['p.*']);
+        $post = Lang::isDefault()
+            ? $this->query()->where('p.post_name', $slug)->first(['p.*'])
+            : (($found = $this->find($slug)) ? $this->query()->where('p.ID', $found['source'])->first(['p.*']) : null);
         if (! $post) {
             return null;
         }
+        $text = $this->texts(collect([$post]))[$post->ID];
 
         return $this->present(collect([$post]))[0] + [
-            'content' => WpHtml::render($post->post_content),
-            'comments' => app(Comments::class)->getForPost($post->ID),
-            'seoText' => app(SeoText::class)->forPost($post->ID),
-            'seo' => app(Seo::class)->forPost(static::REST_BASE, $post->post_name),
+            'content' => WpHtml::render($text->post_content),
+            'comments' => app(Comments::class)->getForPost($text->ID),
+            'seoText' => app(SeoText::class)->forPost($text->ID),
+            // Yoast's title templates are Russian: another language keeps the article's own title and excerpt.
+            'seo' => Lang::isDefault() ? app(Seo::class)->forPost(static::REST_BASE, $post->post_name) : null,
+            // Its address in every language it is published in: [ru => slug, en => slug].
+            'translations' => app(Translations::class)->slugs((int) $post->ID),
         ];
+    }
+
+    /** The published translation of $slug into the current language: [id, source], or null. */
+    private function find(string $slug): ?array
+    {
+        return app(Translations::class)->find(static::POST_TYPE, $slug);
+    }
+
+    /**
+     * The posts as the current language shows them: Russian post id => the full row of its
+     * translation under its public slug, or the post itself.
+     */
+    private function texts(Collection $posts): Collection
+    {
+        $translated = app(Translations::class)->posts($posts->pluck('ID')->all());
+        $rows = $translated ? $this->db->table('posts')->whereIn('ID', array_map(fn ($row) => $row->ID, $translated))->get()->keyBy('ID') : collect();
+
+        return $posts->mapWithKeys(function ($post) use ($translated, $rows) {
+            $row = isset($translated[$post->ID]) ? $rows->get($translated[$post->ID]->ID) : null;
+            if ($row) {
+                $row = clone $row;
+                $row->post_name = $translated[$post->ID]->post_name;
+            }
+
+            return [$post->ID => $row ?? $post];
+        });
     }
 
     protected function query(): Builder
@@ -102,43 +146,47 @@ abstract class Articles
             return [];
         }
         $ids = $posts->pluck('ID')->all();
-        $terms = $this->terms($ids);
+        $texts = $this->texts($posts);
+        // The rubric and tags of the translation: Polylang gives it terms of its own language.
+        $terms = $this->terms($texts->pluck('ID')->all());
         $meta = $this->db->table('postmeta')
-            ->whereIn('post_id', $ids)
+            ->whereIn('post_id', array_unique([...$ids, ...$texts->pluck('ID')->all()]))
             ->whereIn('meta_key', ['_thumbnail_id', 'link_to_video'])
             ->get(['post_id', 'meta_key', 'meta_value'])
             ->groupBy('post_id')
             ->map(fn ($rows) => $rows->pluck('meta_value', 'meta_key'));
-        // The cover: the featured image, or else the first image of the text from the site's own media
-        // library (many old posts have no featured image).
+        // The cover: the featured image (the translation's, else the original's), or else the first image
+        // of the text from the site's own media library (many old posts have no featured image).
         $thumbs = $posts->mapWithKeys(fn ($post) => [
-            $post->ID => (int) ($meta[$post->ID]['_thumbnail_id'] ?? 0)
-                ?: (preg_match('/wp-image-(\d+)/', $post->post_content, $m) ? (int) $m[1] : 0),
+            $post->ID => (int) ($meta[$texts[$post->ID]->ID]['_thumbnail_id'] ?? 0)
+                ?: (int) ($meta[$post->ID]['_thumbnail_id'] ?? 0)
+                ?: (preg_match('/wp-image-(\d+)/', $texts[$post->ID]->post_content, $m) ? (int) $m[1] : 0),
         ]);
         $images = app(Attachments::class)->urls($thumbs->filter()->values()->all());
         $users = $this->db->table('users')->whereIn('ID', $posts->pluck('post_author'))->get(['ID', 'user_nicename', 'display_name'])->keyBy('ID');
         $views = app(PostViews::class)->totals($ids);
 
-        return $posts->map(function ($post) use ($terms, $meta, $thumbs, $images, $users, $views) {
+        return $posts->map(function ($post) use ($texts, $terms, $meta, $thumbs, $images, $users, $views) {
             $user = $users->get($post->post_author);
+            $text = $texts[$post->ID];
 
             return [
                 'id' => (int) $post->ID,
-                'slug' => $post->post_name,
-                'title' => html_entity_decode($post->post_title, ENT_QUOTES | ENT_HTML5),
-                'excerpt' => $this->excerpt($post),
-                'category' => $terms[$post->ID][static::CATEGORY][0] ?? '',
-                'tags' => $terms[$post->ID]['post_tag'] ?? [],
+                'slug' => $text->post_name,
+                'title' => html_entity_decode($text->post_title, ENT_QUOTES | ENT_HTML5),
+                'excerpt' => $this->excerpt($text),
+                'category' => $terms[$text->ID][static::CATEGORY][0] ?? '',
+                'tags' => $terms[$text->ID]['post_tag'] ?? [],
                 'image' => $images[$thumbs[$post->ID]] ?? $this->videoCover((string) ($meta[$post->ID]['link_to_video'] ?? '')),
                 'date' => substr($post->post_date, 0, 10),
-                'dateText' => Carbon::parse($post->post_date)->locale('ru')->translatedFormat('j F Y'),
+                'dateText' => Carbon::parse($post->post_date)->locale(Lang::current())->translatedFormat(Lang::text('j F Y', 'F j, Y')),
                 'author' => [
                     'slug' => $user->user_nicename ?? '',
                     'name' => $user ? html_entity_decode($user->display_name, ENT_QUOTES | ENT_HTML5) : 'Foodies Academy',
                 ],
                 // About 180 words a minute.
-                'readTime' => max(1, (int) round(count(preg_split('/\s+/u', trim(strip_tags($post->post_content)), -1, PREG_SPLIT_NO_EMPTY)) / 180)),
-                'commentCount' => (int) $post->comment_count,
+                'readTime' => max(1, (int) round(count(preg_split('/\s+/u', trim(strip_tags($text->post_content)), -1, PREG_SPLIT_NO_EMPTY)) / 180)),
+                'commentCount' => (int) $text->comment_count,
                 'views' => $views[$post->ID] ?? 0,
             ];
         })->values()->all();
