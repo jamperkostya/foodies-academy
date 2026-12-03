@@ -96,6 +96,14 @@ describe("/recipe/[slug]", () => {
 		expect(html.indexOf("Похожий shchi")).toBeLessThan(html.indexOf("Похожий rassolnik"));
 	});
 
+	it("puts the in-feed ad card between the author and the similar recipes in the sidebar", async () => {
+		const { html } = await renderRecipe("borscht");
+
+		const ad = html.indexOf('class="feed-ad');
+		expect(ad).toBeGreaterThan(html.indexOf('class="author-card'));
+		expect(ad).toBeLessThan(html.indexOf('class="sidebar-list'));
+	});
+
 	it("leaves out the rating summary when there are no reviews or star ratings", async () => {
 		const { html: empty, schema } = await renderRecipe("borscht", { reviews: [], comments: 0 });
 		expect(empty).not.toContain('class="rating-summary');
@@ -157,8 +165,9 @@ describe("/recipe/[slug]", () => {
 
 		// A placeholder: not a production build.
 		const reviews = html.indexOf('id="reviews"');
-		expect(html.match(/ad-slot--placeholder/g)).toHaveLength(1);
-		expect(html.indexOf("ad-slot--placeholder")).toBeGreaterThan(html.indexOf("</section>", reviews));
+		// Two: this one and the in-feed card in the sidebar.
+		expect(html.match(/ad-slot--placeholder/g)).toHaveLength(2);
+		expect(html.indexOf("ad-slot ad-slot--placeholder no-print\"")).toBeGreaterThan(html.indexOf("</section>", reviews));
 	});
 
 	it("invites the first comment when there are none yet", async () => {
@@ -253,6 +262,16 @@ describe("/recipe/[slug]", () => {
 		expect(html.match(/class="carousel__photo"/g)).toHaveLength(2);
 		expect(html).not.toContain("video-player");
 		expect(schema.image).toEqual(gallery);
+	});
+
+	it("ends the carousel with an ad slide", async () => {
+		const gallery = ["https://foodies.academy/a.jpg", "https://foodies.academy/b.jpg"];
+		const { html } = await renderRecipe("borscht", { gallery, youtubeId: null });
+
+		const slides = html.match(/class="carousel__slide[^"]*"/g)!;
+		expect(slides).toHaveLength(3);
+		expect(slides.at(-1)).toContain("carousel__slide--ad");
+		expect(html).toMatch(/carousel__slide--ad[\s\S]*?ad-slot--placeholder/);
 	});
 
 	it("shows the video preview as the first slide and loads no player until clicked", async () => {

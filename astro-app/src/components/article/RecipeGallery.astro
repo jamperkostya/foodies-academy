@@ -1,6 +1,7 @@
 ---
-// Recipe photos as a carousel in the page hero, the video recipe as the first slide.
+// Recipe photos as a carousel in the page hero, the video recipe as the first slide, an ad as the last.
 // The video slide is only its YouTube preview: the player loads on click (VideoPlayer).
+import AdSlot from "../ui/AdSlot.astro";
 import Icon from "../ui/Icon.astro";
 import VideoPlayer from "../videos/VideoPlayer.astro";
 import { langOf, t } from "../../i18n";
@@ -10,9 +11,13 @@ interface Props {
 	title: string;
 	photos: string[];
 	youtubeId?: string | null;
+	// AdSense unit of the last slide.
+	adUnit: string;
+	// Hostname the site is built for: AdSlot serves ads only on production.
+	host?: string;
 }
 
-const { title, photos, youtubeId } = Astro.props;
+const { title, photos, youtubeId, adUnit, host } = Astro.props;
 ---
 <div class="recipe-gallery">
 	<div class="carousel carousel--gallery">
@@ -34,6 +39,11 @@ const { title, photos, youtubeId } = Astro.props;
 					/>
 				</div>
 			))}
+			{/* AdSlot fills the unit once it comes into view: here, when the slide is scrolled to. */}
+			<div class="carousel__slide carousel__slide--ad no-print">
+				<span class="carousel__ad-label">{t(lang, "Реклама")}</span>
+				<AdSlot unit={adUnit} host={host} class="carousel__ad" />
+			</div>
 		</div>
 		<button type="button" class="carousel__arrow carousel__arrow--prev no-print" aria-label={t(lang, "Предыдущее фото")}>
 			<Icon name="arrow-slider" width={12} height={10} />
@@ -99,6 +109,26 @@ const { title, photos, youtubeId } = Astro.props;
 		flex: 0 0 100%;
 		height: 100%;
 		scroll-snap-align: start;
+	}
+	.carousel__slide--ad {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		overflow: hidden;
+		padding: 20px;
+		background: var(--color-white);
+	}
+	.carousel__ad-label {
+		font-size: 11px;
+		line-height: 14px;
+		text-transform: uppercase;
+		color: var(--color-grey);
+	}
+	// The slide sets the size, not the ad's usual reserved height.
+	:global(.carousel__ad) {
+		flex: 1;
+		min-height: 0;
+		margin-top: 0;
 	}
 	.carousel__photo {
 		width: 100%;
