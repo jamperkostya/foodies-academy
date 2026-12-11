@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
 
 class VideosController extends Controller
 {
+    use SavesComments;
+
     private const CACHE_MINUTES = 10;
 
     public function __construct(private Videos $videos) {}
@@ -42,20 +44,9 @@ class VideosController extends Controller
         return response()->json(['data' => $video]);
     }
 
-    // POST /api/videos/{slug}/comments {name, text, rating?}: pending until approved in WordPress.
-    public function comment(Request $request, string $slug, Comments $comments): JsonResponse
+    // POST …/{slug}/comments: a review {name, text, rating?} or a reply {text, parent} (SavesComments).
+    public function comment(Request $request, string $slug): JsonResponse
     {
-        $data = $request->validate([
-            'name' => 'required|string|min:2|max:60',
-            'text' => 'required|string|min:3|max:3000',
-            'rating' => 'nullable|integer|min:1|max:5',
-        ]);
-        $postId = $this->videos->getId($slug);
-        abort_if(! $postId, 404, 'Video not found');
-
-        $comments->addPending($postId, strip_tags(trim($data['name'])), strip_tags(trim($data['text'])),
-            $data['rating'] ?? null, (string) $request->ip(), (string) $request->userAgent());
-
-        return response()->json(['message' => Lang::text('Комментарий отправлен на модерацию', 'Your comment will appear after moderation')], 201);
+        return $this->saveComment($request, $this->videos->getId($slug), 'Video not found', withRating: true);
     }
 }

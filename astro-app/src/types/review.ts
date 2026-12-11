@@ -2,6 +2,8 @@
 
 // A recipe review or an article comment. Comments have no rating.
 export interface Review {
+	// WordPress comment id: what a reply answers. Not set on a review posted just now.
+	id?: number;
 	name: string;
 	date: string;
 	text: string;
