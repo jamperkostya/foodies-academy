@@ -1483,5 +1483,9 @@
 		"ru": "Не удалось отправить ответ, проверьте интернет",
 		"en": "Couldn't send the reply, check your connection",
 		"client": true
+	},
+	{
+		"ru": "Популярные рецепты",
+		"en": "Popular recipes"
 	}
 ]

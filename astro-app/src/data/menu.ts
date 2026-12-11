@@ -43,7 +43,7 @@ const FOOTER_COUNTRIES = ['Украина', 'Россия', 'Франция', '�
 const FOOTER_COURSES = ['Супы', 'Вторые блюда', 'Соусы', 'Уличная еда'];
 
 async function build(lang: Lang, ru: { courses: Term[]; countries: Term[] } | null): Promise<Menu> {
-	const [courses, allCountries, countries, ingredients, collections, pages] = await Promise.all([
+	const [courses, allCountries, countries, ingredients, collections, pages, popular] = await Promise.all([
 		load(lang, '/categories?type=course'),
 		load(lang, '/categories?type=country'),
 		// 54 countries are too many for a menu: the most popular ones, the rest on /kitchens.
@@ -51,6 +51,9 @@ async function build(lang: Lang, ru: { courses: Term[]; countries: Term[] } | nu
 		load(lang, '/ingredients/popular?limit=5'),
 		load(lang, '/collections'),
 		load(lang, '/pages'),
+		// Linked from every page: the most viewed recipes are the ones Google shows most, mostly
+		// just below its top 3, and site-wide links help them up.
+		load(lang, '/recipes/top?limit=10'),
 	]);
 	// Russian slugs: a translation has the same public slug (Translations::publicSlug()).
 	const legal = ['privacy-policy', 'terms', 'contacts']
@@ -86,6 +89,10 @@ async function build(lang: Lang, ru: { courses: Term[]; countries: Term[] } | nu
 			{
 				title: t(lang, 'Рецепты по ингредиентам'),
 				items: ingredients.map((ingredient) => ({ title: ingredient.name, href: localize(lang, `/ingredient/${ingredient.slug}`) })),
+			},
+			{
+				title: t(lang, 'Популярные рецепты'),
+				items: (popular as unknown as { title: string; slug: string }[]).map((recipe) => ({ title: recipe.title, href: localize(lang, `/recipe/${recipe.slug}`) })),
 			},
 			{
 				title: t(lang, 'Подборки рецептов'),
