@@ -536,6 +536,8 @@ class Recipes
         // For the page's structured data: the video's upload date is the recipe's last change,
         // and the Yoast focus keyword goes to "keywords" ("" when not set).
         $recipe['updatedAt'] = Carbon::parse(str_starts_with($post->post_modified_gmt, '0000') ? $post->post_date_gmt : $post->post_modified_gmt, 'UTC')->toIso8601String();
+        // For the structured data (datePublished).
+        $recipe['publishedAt'] = Carbon::parse(str_starts_with($post->post_date_gmt, '0000') ? $post->post_date : $post->post_date_gmt, 'UTC')->toIso8601String();
         $recipe['focusKeyword'] = trim(html_entity_decode($meta['_yoast_wpseo_focuskw'] ?? '', ENT_QUOTES | ENT_HTML5));
         $recipe['similar'] = $this->getSimilarRecipes($post->ID);
         $recipe['author'] = $this->author((int) $post->post_author);

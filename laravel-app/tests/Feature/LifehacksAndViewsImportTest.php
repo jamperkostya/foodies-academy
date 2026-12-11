@@ -102,11 +102,11 @@ class LifehacksAndViewsImportTest extends SiteTestCase
         ]]);
     }
 
-    public function test_an_ingredient_is_indexed_from_3_recipes_or_with_a_long_text_of_its_own(): void
+    public function test_an_ingredient_is_indexed_from_5_recipes_or_with_a_long_text_of_its_own(): void
     {
-        $ids = [$this->recipe('a'), $this->recipe('b'), $this->recipe('c')];
+        $ids = array_map(fn ($slug) => $this->recipe($slug), ['a', 'b', 'c', 'd', 'e']);
         $this->term('ingredient', 'sol', 'Соль', $ids);
-        $this->term('ingredient', 'tmin', 'Тмин', [$ids[0], $ids[1]]);
+        $this->term('ingredient', 'tmin', 'Тмин', array_slice($ids, 0, 4));
         $kochugaru = $this->term('ingredient', 'kochugaru', 'Кочугару', [$ids[0]]);
         $this->site()->table('termmeta')->insert(['term_id' => $kochugaru, 'meta_key' => 'seo_text', 'meta_value' => '<p>'.str_repeat('Кочугару. ', 150).'</p>']);
 

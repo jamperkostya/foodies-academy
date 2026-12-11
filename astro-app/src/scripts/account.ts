@@ -37,7 +37,9 @@ export const isLoggedIn = () => Boolean(readToken());
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
 	const token = readToken();
 	// Recipe lists (favourites, new recipes of followed authors) in the page's language.
-	const response = await fetch(withLang(pageLang, `${API}${path}`), {
+	// A full URL (e.g. a comments endpoint the page built) is used as it is.
+	const url = path.startsWith("http") ? path : withLang(pageLang, `${API}${path}`);
+	const response = await fetch(url, {
 		method: options.method ?? "GET",
 		headers: {
 			Accept: "application/json",

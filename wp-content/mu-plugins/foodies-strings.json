@@ -285,11 +285,6 @@
 		"client": true
 	},
 	{
-		"ru": "Заполните имя, отзыв и поставьте оценку",
-		"en": "Enter your name and a review, and pick a rating",
-		"client": true
-	},
-	{
 		"ru": "Зарегистрироваться",
 		"en": "Sign up"
 	},
@@ -1306,7 +1301,8 @@
 	},
 	{
 		"ru": "ответ для {name}",
-		"en": "reply to {name}"
+		"en": "reply to {name}",
+		"client": true
 	},
 	{
 		"ru": "отзыв",
@@ -1456,6 +1452,41 @@
 	{
 		"ru": "Подробнее",
 		"en": "Learn more"
+	},
+	{
+		"ru": "Заполните имя и отзыв",
+		"en": "Please enter your name and review",
+		"client": true
+	},
+	{
+		"ru": "Ответить",
+		"en": "Reply"
+	},
+	{
+		"ru": "Отмена",
+		"en": "Cancel"
+	},
+	{
+		"ru": "Ваш ответ...",
+		"en": "Your reply..."
+	},
+	{
+		"ru": "Напишите ответ",
+		"en": "Please write a reply",
+		"client": true
+	},
+	{
+		"ru": "Спасибо! Ответ появится после проверки модератором",
+		"en": "Thank you! Your reply will appear after moderation"
+	},
+	{
+		"ru": "Не удалось отправить ответ, проверьте интернет",
+		"en": "Couldn't send the reply, check your connection",
+		"client": true
+	},
+	{
+		"ru": "Популярные рецепты",
+		"en": "Popular recipes"
 	},
 	{
 		"ru": "Ингредиенты: {list}.",
