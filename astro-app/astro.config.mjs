@@ -12,6 +12,9 @@ export default defineConfig({
 	// Two pages at a time: most of a page's build time is waiting for the API, and the API and
 	// WordPress share a small server (1 CPU, 1 GB) with the live site.
 	build: { format: "file", concurrency: 2 },
+	// Recipe photos the about page's 3D copies next to the site: WebGL can't read images from
+	// another host without CORS headers, which foodies.academy/wp-content doesn't send.
+	image: { domains: ["foodies.academy"] },
 	integrations: [apiFetchIntegration(), htaccessIntegration(process.env.API_URL ?? "http://localhost:8000/api")],
 	// Fetch a page as soon as its link is hovered or focused, so the click
 	// opens it almost instantly. "viewport" would fetch every card on screen.
