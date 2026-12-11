@@ -161,6 +161,16 @@ describe("/recipe/[slug]", () => {
 		expect(html).not.toContain("из этой страны");
 	});
 
+	it("shows when a recipe was last edited, if after the day it was published", async () => {
+		const { html, schema } = await renderRecipe("borscht", { publishedAt: "2019-07-20T20:52:44+00:00", updatedAt: "2020-08-04T07:07:45+00:00" });
+		expect(html).toMatch(/<time class="recipe-updated"[^>]*datetime="2020-08-04T07:07:45\+00:00"[^>]*>Обновлено 4 августа 2020 г\.?<\/time>/);
+		expect(schema.dateModified).toBe("2020-08-04T07:07:45+00:00");
+
+		const { html: same, schema: sameSchema } = await renderRecipe("borscht", { publishedAt: "2019-07-20T20:52:44+00:00", updatedAt: "2019-07-20T22:00:00+00:00" });
+		expect(same).not.toContain("Обновлено");
+		expect(sameSchema.dateModified).toBeUndefined();
+	});
+
 	it("lists the focus keyword and the recipe's descriptors as keywords", async () => {
 		const { schema } = await renderRecipe("borscht", { focusKeyword: "борщ с пампушками", minutes: 25, youtubeId: "H89sF9Kdw_4" });
 		expect(schema.keywords).toBe("борщ с пампушками, Средне, быстрый рецепт, видеорецепт");

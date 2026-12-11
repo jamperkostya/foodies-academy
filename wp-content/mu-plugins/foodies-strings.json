@@ -1491,5 +1491,13 @@
 	{
 		"ru": "из этой страны",
 		"en": "from this country"
+	},
+	{
+		"ru": "Обновлено {date}",
+		"en": "Updated {date}"
+	},
+	{
+		"ru": "Повара и авторы рецептов",
+		"en": "Our cooks and recipe authors"
 	}
 ]
