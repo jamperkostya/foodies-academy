@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 /** News and the blog: the same API over two WordPress post types. */
 abstract class ArticlesController extends Controller
 {
+    use SavesComments;
+
     private const CACHE_MINUTES = 10;
 
     /** Cache key prefix. */
@@ -43,17 +45,10 @@ abstract class ArticlesController extends Controller
         return response()->json(['data' => $item]);
     }
 
-    // POST /{slug}/comments {name, text}: pending until approved in WordPress.
-    public function comment(Request $request, string $slug, Comments $comments): JsonResponse
+    // POST …/{slug}/comments: a review {name, text} or a reply {text, parent} (SavesComments).
+    public function comment(Request $request, string $slug): JsonResponse
     {
-        $data = $request->validate(['name' => 'required|string|min:2|max:60', 'text' => 'required|string|min:3|max:3000']);
-        $postId = $this->articles->getId($slug);
-        abort_if(! $postId, 404, 'Not found');
-
-        $comments->addPending($postId, strip_tags(trim($data['name'])), strip_tags(trim($data['text'])), null,
-            (string) $request->ip(), (string) $request->userAgent());
-
-        return response()->json(['message' => Lang::text('Комментарий отправлен на модерацию', 'Your comment will appear after moderation')], 201);
+        return $this->saveComment($request, $this->articles->getId($slug), 'Not found');
     }
 
     private function cached(string $key, callable $load): JsonResponse
