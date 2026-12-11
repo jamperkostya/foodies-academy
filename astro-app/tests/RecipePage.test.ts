@@ -129,6 +129,13 @@ describe("/recipe/[slug]", () => {
 		expect(plain.video).toBeUndefined();
 	});
 
+	it("describes the recipe in its structured data by its facts", async () => {
+		const { schema } = await renderRecipe("borscht");
+
+		expect(schema.description).toMatch(/^.+ — супы, Украина\. /);
+		expect(schema.description).toContain("Ингредиенты: ");
+	});
+
 	it("gives the publication date to the structured data", async () => {
 		const { schema } = await renderRecipe("borscht", { publishedAt: "2018-11-30T10:00:00+00:00" });
 

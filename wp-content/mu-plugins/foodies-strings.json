@@ -1487,5 +1487,9 @@
 	{
 		"ru": "Популярные рецепты",
 		"en": "Popular recipes"
+	},
+	{
+		"ru": "Ингредиенты: {list}.",
+		"en": "Ingredients: {list}."
 	}
 ]
