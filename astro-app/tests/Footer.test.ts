@@ -65,4 +65,9 @@ describe("Footer", () => {
 			expect(href).not.toBe("");
 		}
 	});
+
+	it("links to the Czech edition of the site", () => {
+		const bottom = html.slice(html.indexOf('class="footer__bottom"'));
+		expect(bottom).toMatch(/Мы в других странах:\s*<a href="https:\/\/foodies-academy\.cz"[^>]*hreflang="cs"[^>]*>Чехия<\/a>/);
+	});
 });
