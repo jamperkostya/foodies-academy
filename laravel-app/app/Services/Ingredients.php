@@ -13,9 +13,10 @@ class Ingredients
     /**
      * An ingredient's page is indexed from this many recipes, or with an SEO text of its own of
      * this many characters (templated texts are shorter): below that, hundreds of pages show one
-     * and the same recipe card, so they get "noindex, follow" and are left out of the sitemap.
+     * and the same few recipe cards, so they get "noindex, follow" and are left out of the sitemap.
+     * At 3 Google still left most of them "discovered, not indexed" and spent its crawl on them.
      */
-    private const INDEXED_FROM = 3;
+    private const INDEXED_FROM = 5;
 
     private const OWN_TEXT = 1500;
 

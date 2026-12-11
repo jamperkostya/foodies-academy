@@ -171,4 +171,11 @@ class RecipesApiTest extends SiteTestCase
             ->assertJsonPath('data.seo.og.image.url', 'https://img.test/borscht.jpg');
         Http::assertSent(fn ($request) => str_contains($request->url(), 'slug=borscht'));
     }
+
+    public function test_a_recipe_has_its_publication_date(): void
+    {
+        $this->recipe('borscht', ['post_date_gmt' => '2018-11-30 10:00:00']);
+
+        $this->getJson('/api/recipes/borscht')->assertJsonPath('data.publishedAt', '2018-11-30T10:00:00+00:00');
+    }
 }

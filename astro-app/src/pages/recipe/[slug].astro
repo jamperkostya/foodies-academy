@@ -126,6 +126,7 @@ const recipeSchema = jsonLd({
 	image: photos,
 	description,
 	author: recipe.author ? { "@type": "Person", name: recipe.author.name } : undefined,
+	datePublished: recipe.publishedAt,
 	recipeCategory: course,
 	recipeCuisine: country,
 	totalTime: `PT${recipe.minutes}M`,
