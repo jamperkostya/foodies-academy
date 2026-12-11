@@ -103,6 +103,10 @@ const hasRating = recipe.comments > 0 || ratedReviews.length > 0;
 const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
 const hasGallery = photos.length > 1 || Boolean(recipe.youtubeId);
 
+// "Обновлено" only for a recipe edited after the day it was published.
+const DAY = 24 * 60 * 60 * 1000;
+const updated = recipe.publishedAt && recipe.updatedAt && Date.parse(recipe.updatedAt) - Date.parse(recipe.publishedAt) > DAY ? recipe.updatedAt : undefined;
+const updatedLabel = updated && new Date(updated).toLocaleDateString(LOCALES[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const reviewsCount = `${recipe.comments.toLocaleString(LOCALES[lang])} ${pluralOf(lang, recipe.comments, [t(lang, "отзыв"), t(lang, "отзыва"), t(lang, "отзывов")])}`;
 const description = t(lang, "{title}: рецепт с пошаговыми фото на Foodies Academy.", { title: recipe.title });
 // The structured data's own: the page's meta description comes from Yoast (or the line above).
@@ -133,6 +137,7 @@ const recipeSchema = jsonLd({
 	description: schemaDescription,
 	author: recipe.author ? { "@type": "Person", name: recipe.author.name } : undefined,
 	datePublished: recipe.publishedAt,
+	dateModified: updated,
 	recipeCategory: course,
 	recipeCuisine: country,
 	totalTime: `PT${recipe.minutes}M`,
@@ -187,6 +192,7 @@ const recipeSchema = jsonLd({
 			<Stars rating={recipe.rating} />
 			<strong>{recipe.rating}</strong>
 			<a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>
+			{updated && <time class="recipe-updated" datetime={updated}>{t(lang, "Обновлено {date}", { date: updatedLabel! })}</time>}
 		</Fragment>
 	</ArticleHero>
 
@@ -357,6 +363,14 @@ const recipeSchema = jsonLd({
 <style lang="less">
 .recipe-reviews-link {
 	text-decoration: underline;
+}
+
+.recipe-updated {
+	color: var(--color-grey-dark);
+	&::before {
+		content: "·";
+		margin-right: 8px;
+	}
 }
 
 .units-switch {

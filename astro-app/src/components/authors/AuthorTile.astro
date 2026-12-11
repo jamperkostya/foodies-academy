@@ -1,0 +1,46 @@
+---
+// An author's card linking to their page: photo, name and number of recipes (/authors, /about).
+import Avatar from "../ui/Avatar.astro";
+import type { AuthorSummary } from "../../types/author";
+import { langOf, LOCALES, localize, recipesWord } from "../../i18n";
+const lang = langOf(Astro.url);
+
+interface Props {
+	author: AuthorSummary;
+}
+
+const { author } = Astro.props;
+---
+<a href={localize(lang, `/author/${author.slug}`)} class="author-tile">
+	<Avatar name={author.name} src={author.avatar} size="xl" />
+	<strong class="author-tile__name">{author.name}</strong>
+	<span class="author-tile__count">{author.recipes.toLocaleString(LOCALES[lang])} {recipesWord(lang, author.recipes)}</span>
+</a>
+
+<style lang="less">
+.author-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 32px 20px;
+	background: var(--color-white);
+	border-radius: var(--border-radius-25);
+	box-shadow: 0 4px 15px var(--color-black-10);
+	text-align: center;
+	transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+	&:hover {
+		transform: translateY(-6px);
+		box-shadow: 0 20px 36px var(--color-black-10);
+	}
+	&__name {
+		margin-top: 6px;
+		font-weight: 800;
+		font-size: 18px;
+	}
+	&__count {
+		font-size: 14px;
+		color: var(--color-grey-dark);
+	}
+}
+</style>

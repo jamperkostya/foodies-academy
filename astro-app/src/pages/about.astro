@@ -5,6 +5,9 @@ import SubscribeSection from "../components/sections/SubscribeSection.astro";
 import PageContent from "../components/article/PageContent.astro";
 import ViewCounter from "../components/article/ViewCounter.astro";
 import SEOTextSection from "../components/sections/SEOTextSection.astro";
+import AuthorTile from "../components/authors/AuthorTile.astro";
+import CardGrid from "../components/ui/CardGrid.astro";
+import type { AuthorSummary } from "../types/author";
 import type { SitePage } from "../types/page";
 import { langOf, LOCALES, pluralOf, recipesWord, t, withLang } from "../i18n";
 const lang = langOf(Astro.url);
@@ -15,10 +18,12 @@ const API_URL = import.meta.env.API_URL ?? "http://localhost:8000/api";
 const PUBLIC_API_URL = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000/api";
 const load = async (path: string): Promise<unknown[]> => (await fetch(withLang(lang, `${API_URL}${path}`)).then((r) => r.json())).data;
 const { data: page }: { data: SitePage } = await fetch(withLang(lang, `${API_URL}/pages/about`)).then((r) => r.json());
-const [recipes, kitchens, courses] = await Promise.all([
+const [recipes, kitchens, courses, authors] = await Promise.all([
 	load("/recipes/slugs"),
 	load("/categories?type=country"),
 	load("/categories?type=course"),
+	// The cooks behind "рецепты, проверенные поварами": everyone with a published recipe.
+	load("/authors") as Promise<AuthorSummary[]>,
 ]);
 
 const stats = [
@@ -45,6 +50,15 @@ const description = page.excerpt || t(lang, "Платформа обучения
 		</ul>
 	</section>
 
+	{authors.length > 0 && (
+		<section class="about-chefs section-item">
+			<h2 class="about-chefs__title">{t(lang, "Повара и авторы рецептов")}</h2>
+			<CardGrid minCardWidth={220}>
+				{authors.map((author) => <AuthorTile author={author} />)}
+			</CardGrid>
+		</section>
+	)}
+
 	<SubscribeSection />
 
 	<SEOTextSection html={page.seoText} />
@@ -59,6 +73,12 @@ const description = page.excerpt || t(lang, "Платформа обучения
 	@media @tablet {
 		grid-template-columns: 3fr 2fr;
 		align-items: start;
+	}
+}
+
+.about-chefs {
+	&__title {
+		margin-bottom: 24px;
 	}
 }
 

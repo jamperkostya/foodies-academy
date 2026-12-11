@@ -2,9 +2,9 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/layout/PageHero.astro";
 import CardGrid from "../components/ui/CardGrid.astro";
-import Avatar from "../components/ui/Avatar.astro";
+import AuthorTile from "../components/authors/AuthorTile.astro";
 import type { AuthorSummary } from "../types/author";
-import { langOf, LOCALES, localize, pluralOf, recipesWord, t, withLang } from "../i18n";
+import { langOf, pluralOf, t, withLang } from "../i18n";
 const lang = langOf(Astro.url);
 
 // Authors with published recipes, the most recipes first.
@@ -20,13 +20,7 @@ const description = t(lang, "{n} {authors} рецептов Foodies Academy.", {
 
 	<section class="authors section-item">
 		<CardGrid minCardWidth={240}>
-			{authors.map((author) => (
-				<a href={localize(lang, `/author/${author.slug}`)} class="author-tile">
-					<Avatar name={author.name} src={author.avatar} size="xl" />
-					<strong class="author-tile__name">{author.name}</strong>
-					<span class="author-tile__count">{author.recipes.toLocaleString(LOCALES[lang])} {recipesWord(lang, author.recipes)}</span>
-				</a>
-			))}
+			{authors.map((author) => <AuthorTile author={author} />)}
 		</CardGrid>
 	</section>
 </BaseLayout>
@@ -34,31 +28,5 @@ const description = t(lang, "{n} {authors} рецептов Foodies Academy.", {
 <style lang="less">
 .authors {
 	padding-top: 25px;
-}
-
-.author-tile {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 10px;
-	padding: 32px 20px;
-	background: var(--color-white);
-	border-radius: var(--border-radius-25);
-	box-shadow: 0 4px 15px var(--color-black-10);
-	text-align: center;
-	transition: transform .25s var(--ease), box-shadow .25s var(--ease);
-	&:hover {
-		transform: translateY(-6px);
-		box-shadow: 0 20px 36px var(--color-black-10);
-	}
-	&__name {
-		margin-top: 6px;
-		font-weight: 800;
-		font-size: 18px;
-	}
-	&__count {
-		font-size: 14px;
-		color: var(--color-grey-dark);
-	}
 }
 </style>
