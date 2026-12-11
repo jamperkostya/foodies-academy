@@ -1,15 +1,17 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PageHero from "../components/layout/PageHero.astro";
+import AboutHero from "../components/layout/AboutHero.astro";
 import SubscribeSection from "../components/sections/SubscribeSection.astro";
 import PageContent from "../components/article/PageContent.astro";
 import ViewCounter from "../components/article/ViewCounter.astro";
 import SEOTextSection from "../components/sections/SEOTextSection.astro";
 import AuthorTile from "../components/authors/AuthorTile.astro";
 import CardGrid from "../components/ui/CardGrid.astro";
+import { getImage } from "astro:assets";
 import type { AuthorSummary } from "../types/author";
 import type { SitePage } from "../types/page";
-import { langOf, LOCALES, pluralOf, recipesWord, t, withLang } from "../i18n";
+import { langOf, LOCALES, localize, pluralOf, recipesWord, t, withLang } from "../i18n";
+import type { Dish } from "../scripts/aboutScene";
 const lang = langOf(Astro.url);
 
 // Title, text and short description come from the WordPress page "О проекте" (editable in
@@ -18,13 +20,23 @@ const API_URL = import.meta.env.API_URL ?? "http://localhost:8000/api";
 const PUBLIC_API_URL = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000/api";
 const load = async (path: string): Promise<unknown[]> => (await fetch(withLang(lang, `${API_URL}${path}`)).then((r) => r.json())).data;
 const { data: page }: { data: SitePage } = await fetch(withLang(lang, `${API_URL}/pages/about`)).then((r) => r.json());
-const [recipes, kitchens, courses, authors] = await Promise.all([
+const [recipes, kitchens, courses, authors, top] = await Promise.all([
 	load("/recipes/slugs"),
 	load("/categories?type=country"),
 	load("/categories?type=course"),
 	// The cooks behind "рецепты, проверенные поварами": everyone with a published recipe.
 	load("/authors") as Promise<AuthorSummary[]>,
+	load("/recipes/top") as Promise<{ slug: string; title: string; image: string | null }[]>,
 ]);
+
+// The dishes the hero's chef holds out (scripts/aboutScene.ts): top recipes whose photo is really there, since
+// a missing one would fail the build when Astro copies it.
+const dishes: Dish[] = [];
+for (const recipe of top) {
+	if (!recipe.image || !(await fetch(recipe.image, { method: "HEAD" }).then((r) => r.ok, () => false))) continue;
+	const { src } = await getImage({ src: recipe.image, width: 512, height: 512, format: "jpg", quality: 80 });
+	dishes.push({ title: recipe.title, href: localize(lang, `/recipe/${recipe.slug}`), image: src });
+}
 
 const stats = [
 	{ value: recipes.length, label: recipesWord(lang, recipes.length) },
@@ -36,7 +48,7 @@ const stats = [
 const description = page.excerpt || t(lang, "Платформа обучения и вдохновения для тех, кто любит готовить: от новичка до шефа сети ресторанов.");
 ---
 <BaseLayout seo={page.seo} title={page.title} description={description} breadcrumbs={[{ label: page.title }]}>
-	<PageHero slot="hero" eyebrow={t(lang, "Академия Гурмэ")} description={description}>{page.title}</PageHero>
+	<AboutHero slot="hero" eyebrow={t(lang, "Академия Гурмэ")} description={description} dishes={dishes}>{page.title}</AboutHero>
 
 	<section class="about-intro section-item">
 		<PageContent html={page.content} />

@@ -1,0 +1,142 @@
+---
+// The about page's banner: the title beside a 3D chef holding out our dishes (scripts/aboutScene.ts).
+// three.js is imported dynamically on this page only, so no other page downloads it.
+import { langOf, t } from "../../i18n";
+import type { Dish } from "../../scripts/aboutScene";
+
+interface Props {
+	eyebrow?: string;
+	description?: string;
+	dishes: Dish[];
+}
+
+const { eyebrow, description, dishes } = Astro.props;
+const lang = langOf(Astro.url);
+---
+<section class="about-hero">
+	<div class="about-hero__inner container">
+		<div class="about-hero__content">
+			{eyebrow && <p class="about-hero__eyebrow">{eyebrow}</p>}
+			<h1 class="about-hero__title"><slot /></h1>
+			{description && <p class="about-hero__desc">{description}</p>}
+		</div>
+		{dishes.length > 0 && (
+			<figure class="about-hero__table">
+				<canvas class="about-hero__canvas" aria-hidden="true" data-dishes={JSON.stringify(dishes)}></canvas>
+				<figcaption class="about-hero__caption" hidden>
+					{t(lang, "Сейчас подаём")}: <a class="about-hero__dish" href="#"></a>
+				</figcaption>
+			</figure>
+		)}
+	</div>
+</section>
+
+<script>
+	import type { Dish } from "../../scripts/aboutScene";
+	const canvas = document.querySelector<HTMLCanvasElement>(".about-hero__canvas");
+	const caption = document.querySelector<HTMLElement>(".about-hero__caption");
+	const link = document.querySelector<HTMLAnchorElement>(".about-hero__dish");
+	// After the page has loaded, so the 3D never delays the text or images.
+	const start = async () => {
+		const { startChefScene, supportsWebGL } = await import("../../scripts/aboutScene");
+		if (!canvas || !supportsWebGL()) return;
+		startChefScene(canvas, JSON.parse(canvas.dataset.dishes!) as Dish[], (dish) => {
+			link!.textContent = dish.title;
+			link!.href = dish.href;
+			caption!.hidden = false;
+		});
+	};
+	const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(() => start(), { timeout: 1500 }) : setTimeout(start, 300));
+	if (document.readyState === "complete") idle();
+	else addEventListener("load", idle, { once: true });
+</script>
+
+<style lang="less">
+.about-hero {
+	overflow: hidden;
+	background: var(--color-gradient-violet);
+	&__inner {
+		display: grid;
+		align-items: center;
+		gap: 10px;
+		min-height: 460px;
+		@media @tablet {
+			grid-template-columns: 1fr 1.1fr;
+		}
+	}
+	&__content {
+		padding: 30px 0 0;
+		text-align: center;
+		@media @tablet {
+			padding: 40px 0;
+			text-align: left;
+		}
+	}
+	&__table {
+		position: relative;
+		margin: 0;
+	}
+	&__caption {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 18px;
+		font-size: 14px;
+		line-height: 1.5;
+		text-align: center;
+		color: var(--color-grey-dark);
+	}
+	&__dish {
+		font-weight: 600;
+		color: var(--color-red);
+	}
+	&__canvas {
+		display: block;
+		width: 100%;
+		height: 300px;
+		opacity: 0;
+		transition: opacity 1.2s var(--ease);
+		@media @tablet {
+			height: 500px;
+		}
+		&.is-ready {
+			opacity: 1;
+		}
+	}
+	&__eyebrow {
+		margin: 0 0 10px;
+		font-weight: 800;
+		font-size: 13px;
+		line-height: 16px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: var(--color-red);
+	}
+	&__title {
+		margin: 0 0 14px;
+		font-weight: 400;
+		font-size: 56px;
+		line-height: 1.1;
+		text-transform: uppercase;
+		@media (max-width: 860px) {
+			font-size: 32px;
+		}
+	}
+	&__desc {
+		max-width: 520px;
+		margin: 0 auto;
+		font-size: 16px;
+		line-height: 1.7;
+		color: var(--color-grey-dark);
+		@media @tablet {
+			margin: 0;
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.about-hero__canvas {
+		transition: none;
+	}
+}
+</style>
