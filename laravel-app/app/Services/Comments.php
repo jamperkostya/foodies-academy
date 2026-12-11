@@ -52,6 +52,8 @@ class Comments
         $name = fn ($row) => html_entity_decode($row->comment_author, ENT_QUOTES | ENT_HTML5);
 
         return collect($ordered)->map(fn ($row) => array_filter([
+            // For replies (parent).
+            'id' => (int) $row->comment_ID,
             'name' => $name($row),
             'date' => Carbon::parse($row->comment_date)->locale(Lang::current())->translatedFormat(Lang::text('j F Y', 'F j, Y')),
             'text' => trim(html_entity_decode(strip_tags($row->comment_content), ENT_QUOTES | ENT_HTML5)),
@@ -108,11 +110,35 @@ class Comments
             ->all();
     }
 
+    /** Whether the comment is approved and belongs to the post, i.e. is shown on its page. */
+    public function isShown(int $postId, int $commentId): bool
+    {
+        return $this->db->table('comments')
+            ->where('comment_ID', $commentId)
+            ->where('comment_post_ID', $postId)
+            ->where('comment_approved', '1')
+            ->whereIn('comment_type', ['comment', ''])
+            ->exists();
+    }
+
+    /** Name and e-mail a logged-in visitor signs comments with: {id, name, email}, or null. */
+    public function author(int $userId): ?object
+    {
+        $user = $userId ? $this->db->table('users')->where('ID', $userId)->first(['ID', 'display_name', 'user_login', 'user_email']) : null;
+
+        return $user ? (object) [
+            'id' => (int) $user->ID,
+            'name' => html_entity_decode($user->display_name ?: $user->user_login, ENT_QUOTES | ENT_HTML5),
+            'email' => $user->user_email,
+        ] : null;
+    }
+
     /**
      * Saves a visitor's comment as pending (comment_approved = 0): it shows up on the site
      * only after a moderator approves it in the WordPress admin.
      */
-    public function addPending(int $postId, string $name, string $text, ?int $rating, string $ip, string $agent): void
+    public function addPending(int $postId, string $name, string $text, ?int $rating, string $ip, string $agent,
+        int $parentId = 0, int $userId = 0, string $email = ''): void
     {
         // WordPress stores local time next to GMT; the site's offset is in the gmt_offset option.
         $offset = (float) ($this->db->table('options')->where('option_name', 'gmt_offset')->value('option_value') ?? 0);
@@ -121,7 +147,7 @@ class Comments
         $id = $this->db->table('comments')->insertGetId([
             'comment_post_ID' => $postId,
             'comment_author' => $name,
-            'comment_author_email' => '',
+            'comment_author_email' => $email,
             'comment_author_url' => '',
             'comment_author_IP' => $ip,
             'comment_date' => $gmt->copy()->addMinutes((int) round($offset * 60))->format('Y-m-d H:i:s'),
@@ -131,8 +157,8 @@ class Comments
             'comment_approved' => '0',
             'comment_agent' => mb_substr($agent, 0, 255),
             'comment_type' => 'comment',
-            'comment_parent' => 0,
-            'user_id' => 0,
+            'comment_parent' => $parentId,
+            'user_id' => $userId,
         ], 'comment_ID');
 
         if ($rating) {

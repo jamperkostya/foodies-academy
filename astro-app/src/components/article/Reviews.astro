@@ -1,7 +1,8 @@
 ---
-// Review form and list: recipe reviews (withRating) or lifehack comments.
+// Review form and list: recipe reviews (withRating, stars optional) or lifehack comments.
 // With `action` the review is POSTed there ({name, text, rating}) and shown only if
 // the server accepts it; without it, it is just added to the top of the list.
+// Logged-in visitors can also reply to a review ({text, parent} to `action`).
 import ReviewItem from "./ReviewItem.astro";
 import type { Review } from "../../types/review";
 import { langOf, t } from "../../i18n";
@@ -14,6 +15,7 @@ interface Props {
 	placeholder?: string;
 	submitLabel?: string;
 	successMessage?: string;
+	replySuccessMessage?: string;
 	// Element (e.g. in the ContentBlock hint) that shows "N комментариев",
 	// kept up to date as reviews are posted. `countForms` are the plural forms.
 	countId?: string;
@@ -31,6 +33,7 @@ const {
 	placeholder = t(lang, "Расскажите, как получилось..."),
 	submitLabel = t(lang, "Опубликовать"),
 	successMessage = t(lang, "Спасибо за отзыв!"),
+	replySuccessMessage = t(lang, "Спасибо! Ответ появится после проверки модератором"),
 	countId,
 	// Russian forms: the browser picks and translates one (pluralc).
 	countForms = ["отзыв", "отзыва", "отзывов"],
@@ -40,7 +43,7 @@ const {
 
 const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang, "3 звезды"), t(lang, "4 звезды"), t(lang, "5 звёзд")];
 ---
-<div class="reviews" data-success={successMessage} data-count-id={countId} data-count-forms={countForms.join(",")} data-action={action}>
+<div class="reviews" data-success={successMessage} data-reply-success={replySuccessMessage} data-count-id={countId} data-count-forms={countForms.join(",")} data-action={action}>
 	<form class="review-form no-print" novalidate>
 		<h3 class="review-form__title">{formTitle}</h3>
 		{withRating && (
@@ -61,13 +64,28 @@ const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang
 		{reviews.map((review) => <ReviewItem review={review} />)}
 	</div>
 
-	{/* Cloned for each posted review, so it gets the same markup and scoped styles. */}
+	{/* Cloned for each posted review or reply, so they get the same markup and scoped styles. */}
 	<template class="reviews__template">
 		<ReviewItem review={{ name: "", date: t(lang, "Только что"), text: "", rating: withRating ? 0 : undefined }} isNew />
 	</template>
+	<template class="reviews__reply-template">
+		<ReviewItem review={{ name: "", date: t(lang, "Только что"), text: "", replyTo: "…" }} isNew />
+	</template>
+
+	{/* Moved under the review being answered. */}
+	{action && (
+		<form class="reply-form no-print" hidden novalidate>
+			<textarea class="review-form__field" name="comment" rows="3" placeholder={t(lang, "Ваш ответ...")} aria-label={t(lang, "Ваш ответ...")} required></textarea>
+			<div class="reply-form__actions flex gap-15 items-center">
+				<button type="submit" class="btn">{t(lang, "Ответить")}</button>
+				<button type="button" class="reply-form__cancel">{t(lang, "Отмена")}</button>
+			</div>
+		</form>
+	)}
 </div>
 
 <script>
+	import { ApiError, api, goToLogin, loadMe } from "../../scripts/account";
 	import { pluralc, tc } from "../../scripts/i18n";
 	import { showToast } from "../../scripts/toast";
 	import { initials } from "../../utils/initials";
@@ -107,8 +125,9 @@ const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang
 			const name = String(data.get("name") ?? "").trim();
 			const text = String(data.get("comment") ?? "").trim();
 
-			if (!name || !text || (withRating && !rating)) {
-				showToast(withRating ? tc("Заполните имя, отзыв и поставьте оценку") : tc("Заполните имя и комментарий"));
+			// Stars are optional: a question or a tip needs no rating.
+			if (!name || !text) {
+				showToast(withRating ? tc("Заполните имя и отзыв") : tc("Заполните имя и комментарий"));
 				return;
 			}
 
@@ -139,7 +158,9 @@ const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang
 			review.querySelector(".avatar")!.textContent = initials(name);
 			review.querySelector(".review__name")!.textContent = name;
 			review.querySelector(".review__text")!.textContent = text;
-			review.querySelector<HTMLElement>(".stars")?.style.setProperty("--stars-fill", `${(rating / 5) * 100}%`);
+			const reviewStars = review.querySelector<HTMLElement>(".stars");
+			if (rating) reviewStars?.style.setProperty("--stars-fill", `${(rating / 5) * 100}%`);
+			else reviewStars?.remove();
 			list.prepend(review);
 			root.querySelector(".reviews__empty")?.remove();
 			updateCount();
@@ -147,6 +168,75 @@ const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang
 			form.reset();
 			setRating(0);
 			showToast(root.dataset.success!);
+		});
+
+		const replyForm = root.querySelector<HTMLFormElement>(".reply-form");
+		if (!replyForm) return;
+		const replyTemplate = root.querySelector<HTMLTemplateElement>(".reviews__reply-template")!;
+		let answering: HTMLButtonElement | null = null;
+
+		loadMe().then((me) => {
+			if (me) root.querySelectorAll<HTMLButtonElement>(".review__reply-btn").forEach((button) => (button.hidden = false));
+		});
+
+		const closeReply = () => {
+			replyForm.hidden = true;
+			replyForm.reset();
+			if (answering) answering.hidden = false;
+			answering = null;
+		};
+
+		list.addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".review__reply-btn");
+			if (!button) return;
+			closeReply();
+			answering = button;
+			button.hidden = true;
+			button.after(replyForm);
+			replyForm.hidden = false;
+			replyForm.querySelector("textarea")!.focus();
+		});
+		replyForm.querySelector(".reply-form__cancel")!.addEventListener("click", closeReply);
+
+		replyForm.addEventListener("submit", async (event) => {
+			event.preventDefault();
+			if (!answering) return;
+			const text = String(new FormData(replyForm).get("comment") ?? "").trim();
+			if (!text) {
+				showToast(tc("Напишите ответ"));
+				return;
+			}
+			const me = await loadMe();
+			if (!me) {
+				goToLogin();
+				return;
+			}
+
+			const button = replyForm.querySelector<HTMLButtonElement>("[type=submit]")!;
+			button.disabled = true;
+			try {
+				await api(root.dataset.action!, { method: "POST", body: { text, parent: Number(answering.dataset.id) } });
+			} catch (error) {
+				showToast(error instanceof ApiError ? error.message : tc("Не удалось отправить ответ, проверьте интернет"));
+				return;
+			} finally {
+				button.disabled = false;
+			}
+
+			// A thread is its review and the replies right after it: the new reply goes last.
+			let last = answering.closest(".review")!;
+			while (last.classList.contains("review--reply") && last.previousElementSibling) last = last.previousElementSibling;
+			while (last.nextElementSibling?.classList.contains("review--reply")) last = last.nextElementSibling;
+
+			const reply = replyTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+			reply.querySelector(".avatar")!.textContent = initials(me.user.name);
+			reply.querySelector(".review__name")!.textContent = me.user.name;
+			reply.querySelector(".review__text")!.textContent = text;
+			reply.querySelector(".review__reply-to")!.textContent = `↳ ${tc("ответ для {name}", { name: answering.dataset.name! })} · `;
+			last.after(reply);
+			updateCount();
+			closeReply();
+			showToast(root.dataset.replySuccess!);
 		});
 	});
 </script>
@@ -162,6 +252,19 @@ const starLabels = [t(lang, "1 звезда"), t(lang, "2 звезды"), t(lang
 .reviews__list {
 	flex-direction: column;
 	gap: 24px;
+}
+
+.reply-form {
+	margin-top: 12px;
+	&__cancel {
+		padding: 0;
+		background: none;
+		border: none;
+		font: inherit;
+		font-size: 14px;
+		color: var(--color-grey);
+		cursor: pointer;
+	}
 }
 
 .review-form {

@@ -26,11 +26,18 @@ const { review, isNew = false } = Astro.props;
 			{review.date}
 		</span>
 		<p class="review__text">{review.text}</p>
+		{/* Shown to logged-in visitors only (Reviews.astro). */}
+		{review.id && <button type="button" class="review__reply-btn" data-id={review.id} data-name={review.name} hidden>{t(lang, "Ответить")}</button>}
 	</div>
 </div>
 
 <style lang="less">
 .review {
+	// Full width, so a reply form opened inside is not as narrow as the text.
+	&__body {
+		flex: 1;
+		min-width: 0;
+	}
 	&__date {
 		display: block;
 		font-size: 12px;
@@ -43,6 +50,20 @@ const { review, isNew = false } = Astro.props;
 	}
 	&__reply-to {
 		color: var(--color-red);
+	}
+	&__reply-btn {
+		margin-top: 6px;
+		padding: 0;
+		background: none;
+		border: none;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--color-red);
+		cursor: pointer;
+		&:hover {
+			text-decoration: underline;
+		}
 	}
 	// Replies sit indented under the review they answer.
 	&--reply {
