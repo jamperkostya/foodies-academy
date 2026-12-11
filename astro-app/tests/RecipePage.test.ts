@@ -129,6 +129,13 @@ describe("/recipe/[slug]", () => {
 		expect(plain.video).toBeUndefined();
 	});
 
+	it("describes the recipe in its structured data by its facts", async () => {
+		const { schema } = await renderRecipe("borscht");
+
+		expect(schema.description).toMatch(/^.+ — супы, Украина\. /);
+		expect(schema.description).toContain("Ингредиенты: ");
+	});
+
 	it("lists the focus keyword and the recipe's descriptors as keywords", async () => {
 		const { schema } = await renderRecipe("borscht", { focusKeyword: "борщ с пампушками", minutes: 25, youtubeId: "H89sF9Kdw_4" });
 		expect(schema.keywords).toBe("борщ с пампушками, Средне, быстрый рецепт, видеорецепт");

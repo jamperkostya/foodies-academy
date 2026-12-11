@@ -26,6 +26,7 @@ import { AD_UNITS } from "../../data/ads";
 import type { Recipe } from "../../types/recipe";
 import type { Review } from "../../types/review";
 import { jsonLd } from "../../utils/jsonLd";
+import { recipeDescription } from "../../utils/recipeDescription";
 import { builds, langOf, langOfRoute, LOCALES, localize, pluralOf, recipesWord, t, withLang, type Lang } from "../../i18n";
 const lang = langOf(Astro.url);
 
@@ -101,6 +102,8 @@ const hasGallery = photos.length > 1 || Boolean(recipe.youtubeId);
 
 const reviewsCount = `${recipe.comments.toLocaleString(LOCALES[lang])} ${pluralOf(lang, recipe.comments, [t(lang, "отзыв"), t(lang, "отзыва"), t(lang, "отзывов")])}`;
 const description = t(lang, "{title}: рецепт с пошаговыми фото на Foodies Academy.", { title: recipe.title });
+// The structured data's own: the page's meta description comes from Yoast (or the line above).
+const schemaDescription = recipeDescription(recipe, lang);
 // Recipes without servings in WordPress keep the old default of 4.
 const servings = recipe.servings || 4;
 
@@ -124,7 +127,7 @@ const recipeSchema = jsonLd({
 	name: recipe.title,
 	inLanguage: lang,
 	image: photos,
-	description,
+	description: schemaDescription,
 	author: recipe.author ? { "@type": "Person", name: recipe.author.name } : undefined,
 	recipeCategory: course,
 	recipeCuisine: country,
@@ -138,7 +141,7 @@ const recipeSchema = jsonLd({
 		? {
 				"@type": "VideoObject",
 				name: recipe.title,
-				description,
+				description: schemaDescription,
 				thumbnailUrl: [`https://i.ytimg.com/vi/${recipe.youtubeId}/hqdefault.jpg`],
 				uploadDate: recipe.updatedAt,
 				embedUrl: `https://www.youtube.com/embed/${recipe.youtubeId}`,

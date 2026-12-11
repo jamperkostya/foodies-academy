@@ -1456,5 +1456,9 @@
 	{
 		"ru": "Подробнее",
 		"en": "Learn more"
+	},
+	{
+		"ru": "Ингредиенты: {list}.",
+		"en": "Ingredients: {list}."
 	}
 ]
