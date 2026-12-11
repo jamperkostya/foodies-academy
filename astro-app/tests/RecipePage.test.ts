@@ -142,6 +142,25 @@ describe("/recipe/[slug]", () => {
 		expect(schema.datePublished).toBe("2018-11-30T10:00:00+00:00");
 	});
 
+	it("shows recipes of the same country after the similar ones, linking to the country", async () => {
+		const { html } = await renderRecipe("borscht", {
+			fromCountry: [{ ...apiRecipe, slug: "salo", title: "Украинское сало" }],
+			categoryLinks: { course: [], country: [{ name: "Украина", slug: "ukraina" }] },
+		});
+
+		const similarAt = html.indexOf(">Похожие</span>");
+		const countryAt = html.indexOf(">Рецепты</span> из этой страны");
+		expect(similarAt).toBeGreaterThan(-1);
+		expect(countryAt).toBeGreaterThan(similarAt);
+		expect(html.slice(countryAt)).toContain('href="/recipe/salo"');
+		expect(html.slice(countryAt)).toContain('href="/category/ukraina"');
+	});
+
+	it("has no country block without recipes for it", async () => {
+		const { html } = await renderRecipe("borscht", { fromCountry: [] });
+		expect(html).not.toContain("из этой страны");
+	});
+
 	it("lists the focus keyword and the recipe's descriptors as keywords", async () => {
 		const { schema } = await renderRecipe("borscht", { focusKeyword: "борщ с пампушками", minutes: 25, youtubeId: "H89sF9Kdw_4" });
 		expect(schema.keywords).toBe("борщ с пампушками, Средне, быстрый рецепт, видеорецепт");

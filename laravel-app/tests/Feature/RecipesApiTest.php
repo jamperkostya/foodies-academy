@@ -178,4 +178,26 @@ class RecipesApiTest extends SiteTestCase
 
         $this->getJson('/api/recipes/borscht')->assertJsonPath('data.publishedAt', '2018-11-30T10:00:00+00:00');
     }
+
+    public function test_recipes_from_the_same_country_leave_out_the_similar_ones(): void
+    {
+        $borscht = $this->recipe('borscht');
+        $salo = $this->recipe('salo');
+        $varenyky = $this->recipe('varenyky');
+        $holubtsi = $this->recipe('holubtsi');
+        $sushi = $this->recipe('sushi');
+        $this->term('cuisine', 'ukraine', 'Украина', [$borscht, $salo, $varenyky, $holubtsi]);
+        $this->term('cuisine', 'japan', 'Япония', [$sushi]);
+        // Varenyky share an ingredient with the borscht: a similar recipe, so not repeated.
+        $this->term('ingredient', 'kartofel', 'Картофель', [$borscht, $varenyky]);
+        foreach ([$salo => 10, $holubtsi => 50] as $id => $views) {
+            $this->site()->table('post_views_realtime')->insert(['post_id' => $id, 'view_type' => 'normal', 'output_type' => 'content', 'post_views_total' => $views]);
+        }
+
+        $data = $this->getJson('/api/recipes/borscht')->json('data');
+
+        $this->assertSame(['varenyky'], array_column($data['similar'], 'slug'));
+        // Most viewed first.
+        $this->assertSame(['holubtsi', 'salo'], array_column($data['fromCountry'], 'slug'));
+    }
 }

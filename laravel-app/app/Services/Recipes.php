@@ -540,6 +540,7 @@ class Recipes
         $recipe['publishedAt'] = Carbon::parse(str_starts_with($post->post_date_gmt, '0000') ? $post->post_date : $post->post_date_gmt, 'UTC')->toIso8601String();
         $recipe['focusKeyword'] = trim(html_entity_decode($meta['_yoast_wpseo_focuskw'] ?? '', ENT_QUOTES | ENT_HTML5));
         $recipe['similar'] = $this->getSimilarRecipes($post->ID);
+        $recipe['fromCountry'] = $this->getCountryRecipes($post->ID, array_column($recipe['similar'], 'id'));
         $recipe['author'] = $this->author((int) $post->post_author);
         // The history: the Carbon Fields field, or the old theme's ACF field "history" (the same text in
         // databases that never moved it); older posts may have the block in their content instead.
@@ -731,6 +732,44 @@ class Recipes
 
         // Keep the order of $shared: whereIn returns rows in any order.
         $posts = $this->db->table('posts')->whereIn('ID', $shared)->get()->sortBy(fn ($post) => $shared->search($post->ID));
+
+        return $this->present($posts->values());
+    }
+
+    /**
+     * Recipes of the recipe's cuisine(s), most viewed first, without the recipe itself and those
+     * in $except (the similar recipes already shown on its page).
+     */
+    public function getCountryRecipes(int $postId, array $except = [], int $limit = 10): array
+    {
+        $cuisines = $this->db->table('term_relationships as r')
+            ->join('term_taxonomy as tt', 'tt.term_taxonomy_id', '=', 'r.term_taxonomy_id')
+            ->where('r.object_id', $postId)
+            ->where('tt.taxonomy', 'cuisine')
+            ->pluck('r.term_taxonomy_id');
+        if ($cuisines->isEmpty()) {
+            return [];
+        }
+
+        $ids = $this->db->table('term_relationships as r')
+            ->join('posts as p', 'p.ID', '=', 'r.object_id')
+            ->leftJoin('post_views_realtime as v', function ($join) {
+                $join->on('v.post_id', '=', 'p.ID')
+                    ->where('v.view_type', 'normal')
+                    ->where('v.output_type', 'content');
+            })
+            ->whereIn('r.term_taxonomy_id', $cuisines)
+            ->whereNotIn('p.ID', [$postId, ...$except])
+            ->where('p.post_type', 'recipe')
+            ->where('p.post_status', 'publish')
+            ->tap(fn ($q) => $this->translations->scope($q))
+            ->groupBy('p.ID', 'v.post_views_total', 'p.post_date')
+            ->orderByDesc('v.post_views_total')
+            ->orderByDesc('p.post_date')
+            ->limit($limit)
+            ->pluck('p.ID');
+
+        $posts = $this->db->table('posts')->whereIn('ID', $ids)->get()->sortBy(fn ($post) => $ids->search($post->ID));
 
         return $this->present($posts->values());
     }

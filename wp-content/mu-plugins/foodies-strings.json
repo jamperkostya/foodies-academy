@@ -1485,11 +1485,11 @@
 		"client": true
 	},
 	{
-		"ru": "Популярные рецепты",
-		"en": "Popular recipes"
-	},
-	{
 		"ru": "Ингредиенты: {list}.",
 		"en": "Ingredients: {list}."
+	},
+	{
+		"ru": "из этой страны",
+		"en": "from this country"
 	}
 ]
