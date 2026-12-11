@@ -56,6 +56,9 @@ const country = Object.values(recipe.categories.country).join(', ');
 
 // Recipes sharing the most ingredients with this one (from Laravel); the top 3 also go to the sidebar.
 const similarRecipes = recipe.similar ?? [];
+// Recipes of the same cuisine; Laravel leaves out the similar ones, so the two blocks don't repeat.
+const countryRecipes = recipe.fromCountry ?? [];
+const countryLink = recipe.categoryLinks?.country[0];
 const sidebarRecipes = similarRecipes.slice(0, 3).map((item) => ({
 	title: item.title,
 	meta: [item.time, ...Object.values(item.categories.course)].filter(Boolean).join(" · "),
@@ -329,6 +332,16 @@ const recipeSchema = jsonLd({
 			</Fragment>
 		</RecipeSection>
 	</div>
+
+	{countryRecipes.length > 0 && (
+		<div class="no-print">
+			<RecipeSection recipes={countryRecipes} href={countryLink && `/category/${countryLink.slug}`}>
+				<Fragment slot="title">
+					<span class="section-title__accent">{t(lang, "Рецепты")}</span> {t(lang, "из этой страны")}
+				</Fragment>
+			</RecipeSection>
+		</div>
+	)}
 
 	<div class="no-print">
 		<SEOTextSection html={recipe.seoText} />

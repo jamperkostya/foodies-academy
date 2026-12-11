@@ -62,6 +62,7 @@ export interface Recipe {
   categoryLinks?: { course: { name: string; slug: string }[]; country: { name: string; slug: string }[] };
   author?: AuthorSummary | null; // posts.post_author
   similar?: Recipe[]; // recipes sharing the most ingredients, most first
+  fromCountry?: Recipe[]; // recipes of the same cuisine, most viewed first, without the similar ones
   youtubeId?: string | null; // video recipe from recipe_video_embed
   publishedAt?: string; // ISO date of publication, only in GET /api/recipes/{slug}: datePublished
   updatedAt?: string; // ISO date of the last change, only in GET /api/recipes/{slug}: the video's uploadDate
