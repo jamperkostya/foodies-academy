@@ -1,4 +1,5 @@
 ---
+import { linkify } from "../../utils/linkify";
 // Numbered list: recipe steps or lifehack points. With `progressId`, a click
 // marks a step as done and the element with that id shows "N из M шагов".
 interface Step {
@@ -22,7 +23,11 @@ const { steps, progressId } = Astro.props;
 			{step.group && <li class="step-list__group">{step.group}</li>}
 			<li class="step-list__item flex gap-10">
 				<p class="step-list__text">
-					{step.title && <strong>{step.title}</strong>} {step.text}
+					{step.title && <strong>{step.title}</strong>} {linkify(step.text).map((part) =>
+						part.href
+							? <a class="step-list__link" href={part.href} {...(part.external && { target: "_blank", rel: "nofollow noopener" })}>{part.text}</a>
+							: part.text,
+					)}
 				</p>
 			</li>
 		</Fragment>
@@ -40,7 +45,9 @@ const { steps, progressId } = Astro.props;
 		};
 
 		list.addEventListener("click", (event) => {
-			const step = (event.target as HTMLElement).closest(".step-list__item");
+			const target = event.target as HTMLElement;
+			// Following a link in the step's text doesn't tick the step off.
+			const step = target.closest("a") ? null : target.closest(".step-list__item");
 			if (!step) return;
 			step.classList.toggle("is-done");
 			update();
@@ -92,6 +99,11 @@ const { steps, progressId } = Astro.props;
 			text-decoration: line-through;
 			color: var(--color-grey);
 		}
+	}
+	&__link {
+		color: var(--color-red);
+		text-decoration: underline;
+		word-break: break-all;
 	}
 	&__text {
 		align-self: center;
