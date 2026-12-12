@@ -163,12 +163,16 @@ abstract class Articles
                 ?: (preg_match('/wp-image-(\d+)/', $texts[$post->ID]->post_content, $m) ? (int) $m[1] : 0),
         ]);
         $images = app(Attachments::class)->urls($thumbs->filter()->values()->all());
+        // Full-size covers for structured data and link previews: Google Discover wants 1200px+.
+        $originals = app(Attachments::class)->urls($thumbs->filter()->values()->all(), true);
         $users = $this->db->table('users')->whereIn('ID', $posts->pluck('post_author'))->get(['ID', 'user_nicename', 'display_name'])->keyBy('ID');
         $views = app(PostViews::class)->totals($ids);
 
-        return $posts->map(function ($post) use ($texts, $terms, $meta, $thumbs, $images, $users, $views) {
+        return $posts->map(function ($post) use ($texts, $terms, $meta, $thumbs, $images, $originals, $users, $views) {
             $user = $users->get($post->post_author);
             $text = $texts[$post->ID];
+            $image = $images[$thumbs[$post->ID]] ?? $this->videoCover((string) ($meta[$post->ID]['link_to_video'] ?? ''));
+            $published = $this->gmt($post->post_date_gmt) ?? Carbon::parse($post->post_date);
 
             return [
                 'id' => (int) $post->ID,
@@ -177,8 +181,12 @@ abstract class Articles
                 'excerpt' => $this->excerpt($text),
                 'category' => $terms[$text->ID][static::CATEGORY][0] ?? '',
                 'tags' => $terms[$text->ID]['post_tag'] ?? [],
-                'image' => $images[$thumbs[$post->ID]] ?? $this->videoCover((string) ($meta[$post->ID]['link_to_video'] ?? '')),
+                'image' => $image,
+                'imageLarge' => $originals[$thumbs[$post->ID]] ?? $image,
                 'date' => substr($post->post_date, 0, 10),
+                'publishedAt' => $published->toIso8601String(),
+                // The text's own edit time: an English news item changes apart from the original.
+                'updatedAt' => max($published, $this->gmt($text->post_modified_gmt) ?? $published)->toIso8601String(),
                 'dateText' => Carbon::parse($post->post_date)->locale(Lang::current())->translatedFormat(Lang::text('j F Y', 'F j, Y')),
                 'author' => [
                     'slug' => $user->user_nicename ?? '',
@@ -190,6 +198,12 @@ abstract class Articles
                 'views' => $views[$post->ID] ?? 0,
             ];
         })->values()->all();
+    }
+
+    /** A WordPress GMT time, null for the "0000-00-00 00:00:00" of drafts and old imports. */
+    private function gmt(?string $time): ?Carbon
+    {
+        return $time && ! str_starts_with($time, '0000') ? Carbon::parse($time, 'UTC') : null;
     }
 
     /** Preview of the post's YouTube video ("link_to_video"), "" without one. */
