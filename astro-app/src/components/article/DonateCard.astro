@@ -11,7 +11,7 @@ const LINKS = [
 ---
 <div class="donate-card flex gap-15 items-center no-print">
 	<span class="donate-card__title">{t(lang, "Понравился рецепт? Угостите нас кофе ☕")}</span>
-	<div class="flex gap-10">
+	<div class="donate-card__links flex gap-10">
 		{LINKS.map(({ label, href, modifier }) => (
 			<a href={localize(lang, href)} class:list={["donate-card__link", `donate-card__link--${modifier}`]} target="_blank" rel="noopener">{label}</a>
 		))}
@@ -22,7 +22,7 @@ const LINKS = [
 .donate-card {
 	flex-wrap: wrap;
 	padding: 20px 24px;
-	margin-bottom: 40px;
+	margin: 30px 0;
 	background: var(--color-light-grey);
 	border-radius: var(--border-radius-25);
 	&__title {
@@ -30,8 +30,18 @@ const LINKS = [
 		font-size: 16px;
 		margin-right: auto;
 	}
+	// On a narrow phone the two buttons don't fit one row: each takes a full row instead of wrapping its label.
+	&__links {
+		flex-wrap: wrap;
+		@media @mobile {
+			width: 100%;
+		}
+	}
 	&__link {
+		flex: 1 1 auto;
 		padding: 10px 18px;
+		text-align: center;
+		white-space: nowrap;
 		border-radius: var(--border-radius-1000);
 		font-weight: 700;
 		transition: transform .15s, box-shadow .15s;

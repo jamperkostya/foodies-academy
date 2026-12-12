@@ -192,7 +192,6 @@ const recipeSchema = jsonLd({
 			<Stars rating={recipe.rating} />
 			<strong>{recipe.rating}</strong>
 			<a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>
-			{updated && <time class="recipe-updated" datetime={updated}>{t(lang, "Обновлено {date}", { date: updatedLabel! })}</time>}
 		</Fragment>
 	</ArticleHero>
 
@@ -274,6 +273,9 @@ const recipeSchema = jsonLd({
 			)}
 
 			{recipe.history && <OriginStory html={recipe.history} />}
+
+			{/* At the end of the recipe: the hero keeps to what helps decide to cook it. */}
+			{updated && <time class="recipe-updated" datetime={updated}>{t(lang, "Обновлено {date}", { date: updatedLabel! })}</time>}
 
 			<RecipeLikes slug={recipe.slug} votes={recipe.votes} action={withLang(lang, `${PUBLIC_API_URL}/recipes/${recipe.slug}/likes`)} />
 
@@ -366,10 +368,12 @@ const recipeSchema = jsonLd({
 }
 
 .recipe-updated {
+	display: block;
+	margin: 15px 0;
+	font-size: 14px;
 	color: var(--color-grey-dark);
-	&::before {
-		content: "·";
-		margin-right: 8px;
+	@media @tablet {
+		margin: 30px 0;
 	}
 }
 

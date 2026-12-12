@@ -66,6 +66,33 @@ const { html } = Astro.props;
 		max-width: 100%;
 		height: auto;
 	}
+	// The block lets a table too wide for a phone scroll sideways instead of widening the page.
+	:global(table) {
+		display: block;
+		max-width: 100%;
+		margin: 16px 0;
+		overflow-x: auto;
+		border-collapse: collapse;
+		font-size: 14px;
+		@media @tablet {
+			font-size: 16px;
+		}
+	}
+	:global(td), :global(th) {
+		padding: 6px 8px;
+		border: var(--border-width) solid var(--color-border-search-form);
+		vertical-align: top;
+		@media @tablet {
+			padding: 8px 12px;
+		}
+	}
+	// The editor writes the header row as plain cells (no <thead>): there the first row and column are the labels.
+	:global(th), :global(tbody:first-child > tr:first-child > td), :global(td:first-child) {
+		font-weight: 600;
+	}
+	:global(th), :global(tbody:first-child > tr:first-child > td) {
+		background: var(--color-light-grey);
+	}
 }
 
 .seo-text__toggle {
