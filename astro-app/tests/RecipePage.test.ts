@@ -164,6 +164,8 @@ describe("/recipe/[slug]", () => {
 	it("shows when a recipe was last edited, if after the day it was published", async () => {
 		const { html, schema } = await renderRecipe("borscht", { publishedAt: "2019-07-20T20:52:44+00:00", updatedAt: "2020-08-04T07:07:45+00:00" });
 		expect(html).toMatch(/<time class="recipe-updated"[^>]*datetime="2020-08-04T07:07:45\+00:00"[^>]*>Обновлено 4 августа 2020 г\.?<\/time>/);
+		// At the end of the recipe, after the steps, not in the hero.
+		expect(html.indexOf('class="recipe-updated"')).toBeGreaterThan(html.indexOf('id="instructions"'));
 		expect(schema.dateModified).toBe("2020-08-04T07:07:45+00:00");
 
 		const { html: same, schema: sameSchema } = await renderRecipe("borscht", { publishedAt: "2019-07-20T20:52:44+00:00", updatedAt: "2019-07-20T22:00:00+00:00" });
