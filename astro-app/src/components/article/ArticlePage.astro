@@ -16,6 +16,7 @@ import Avatar from "../ui/Avatar.astro";
 import AdSlot from "../ui/AdSlot.astro";
 import { AD_UNITS } from "../../data/ads";
 import type { Article } from "../../types/article";
+import { jsonLd } from "../../utils/jsonLd";
 import { langOf, localize, pluralOf, t, viewsText, withLang, type Lang } from "../../i18n";
 const lang = langOf(Astro.url);
 
@@ -47,16 +48,41 @@ const translations = section.api === "news"
 
 // Same placeholder as the cards use for posts without a cover.
 const image = article.image || "https://foodies.academy/wp-content/uploads/2025/11/mat-300x300.jpeg";
+
+// Article rich data for Google Search and Discover: the full-size cover (Discover wants 1200px+),
+// exact dates and the author. The placeholder is not the article's image, so it is left out.
+const site = Astro.site ?? new URL("https://foodies.academy");
+const articleSchema = jsonLd({
+	"@type": section.api === "news" ? "NewsArticle" : "BlogPosting",
+	headline: article.title,
+	description: article.excerpt || undefined,
+	inLanguage: lang,
+	image: article.imageLarge ? [article.imageLarge] : undefined,
+	datePublished: article.publishedAt,
+	dateModified: article.updatedAt,
+	author: {
+		"@type": "Person",
+		name: article.author.name,
+		url: article.author.slug ? new URL(localize(lang, `/author/${article.author.slug}`), site).href : undefined,
+	},
+	publisher: {
+		"@type": "Organization",
+		name: "Foodies.academy",
+		url: site.href,
+		logo: { "@type": "ImageObject", url: new URL("/android-icon-192x192.png", site).href },
+	},
+});
 ---
 
 <BaseLayout
 	seo={article.seo}
 	translations={translations}
-	image={article.image || undefined}
+	image={article.imageLarge || undefined}
 	type="article"
 	title={article.title}
 	description={article.excerpt}
 	breadcrumbs={[{ label: section.label, href: section.href }, { label: article.title }]}>
+	<script type="application/ld+json" is:inline set:html={articleSchema} />
 
 	<ArticleHero
 		slot="hero"

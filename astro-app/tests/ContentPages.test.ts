@@ -94,8 +94,8 @@ describe("404", () => {
 
 // GET /api/blog and /api/news (ordinary WordPress posts and post type "news").
 const article = (i: number, category: string) => ({
-	id: i, slug: `post-${i}`, title: `Статья ${i}`, excerpt: `Анонс ${i}`, category, tags: [], image: "", date: "2026-01-01",
-	dateText: "1 января 2026", author: { slug: "oleg", name: "Олег" }, readTime: 3, commentCount: 0, views: i === 1 ? 21 : 0,
+	id: i, slug: `post-${i}`, title: `Статья ${i}`, excerpt: `Анонс ${i}`, category, tags: [], image: "", imageLarge: "", date: "2026-01-01",
+	publishedAt: "2026-01-01T10:00:00+00:00", updatedAt: "2026-01-01T10:00:00+00:00", dateText: "1 января 2026", author: { slug: "oleg", name: "Олег" }, readTime: 3, commentCount: 0, views: i === 1 ? 21 : 0,
 });
 
 describe("/blog", () => {
@@ -149,5 +149,32 @@ describe("/blog/[slug] and /news/[slug]", () => {
 		expect(html).toMatch(/data-action="[^"]*\/news\/post-1\/comments"/);
 		expect(html).toMatch(/class="view-counter" data-action="[^"]*\/news\/post-1\/view"/);
 		expect(html).toContain('href="/news/post-2"');
+	});
+
+	it("describes a news item to Google as a NewsArticle with its full-size cover", async () => {
+		vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify({
+			data: /\/news\?/.test(url) ? [] : { ...detail, image: "https://foodies.academy/c-601x338.jpg", imageLarge: "https://foodies.academy/c.jpg", updatedAt: "2026-01-05T08:00:00+00:00" },
+		})));
+		const html = await render(NewsPostPage, { params: { slug: "post-1" } });
+		const schema = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "NewsArticle");
+
+		expect(schema).toMatchObject({
+			headline: "Статья 1",
+			image: ["https://foodies.academy/c.jpg"],
+			datePublished: "2026-01-01T10:00:00+00:00",
+			dateModified: "2026-01-05T08:00:00+00:00",
+			author: { "@type": "Person", name: "Олег", url: "https://foodies.academy/author/oleg" },
+			publisher: { "@type": "Organization", name: "Foodies.academy" },
+		});
+		expect(html).toContain('<meta property="og:image" content="https://foodies.academy/c.jpg">');
+	});
+
+	it("describes a blog post as a BlogPosting, without an image when it has no cover", async () => {
+		vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify({ data: /\/blog\?/.test(url) ? [] : detail })));
+		const html = await render(BlogPostPage, { params: { slug: "post-1" } });
+		const schema = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "BlogPosting");
+
+		expect(schema).toBeDefined();
+		expect(schema.image).toBeUndefined();
 	});
 });

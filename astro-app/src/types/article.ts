@@ -12,7 +12,10 @@ export interface Article {
   category: string;
   tags: string[];
   image: string; // "" when the post has no featured image
+  imageLarge: string; // the same cover in full size
   date: string; // "2022-11-18"
+  publishedAt: string; // ISO 8601, "2022-11-18T10:00:00+00:00"
+  updatedAt: string; // ISO 8601, the last edit of this language's text
   dateText: string; // "18 ноября 2022"
   author: { slug: string; name: string };
   readTime: number; // minutes

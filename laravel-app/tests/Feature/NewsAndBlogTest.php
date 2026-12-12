@@ -44,6 +44,33 @@ class NewsAndBlogTest extends SiteTestCase
         $this->getJson('/api/blog')->assertJsonPath('data.*.image', [$cover, $cover, 'https://i.ytimg.com/vi/GV3LIDEYkiU/hqdefault.jpg', '']);
     }
 
+    public function test_post_has_a_full_size_cover_and_exact_dates(): void
+    {
+        $photo = $this->makePost('attachment', 'dinner');
+        $this->meta($photo, '_wp_attachment_metadata', serialize([
+            'file' => '2026/12/dinner.jpg',
+            'sizes' => ['medium' => ['file' => 'dinner-601x338.jpg']],
+        ]));
+        $this->makePost('news', 'edited', [
+            'post_date' => '2026-12-01 13:00:00',
+            'post_date_gmt' => '2026-12-01 10:00:00',
+            'post_modified_gmt' => '2026-12-05 08:30:00',
+        ], ['_thumbnail_id' => (string) $photo]);
+        // Never edited, imported without GMT times: the local date stands in.
+        $this->makePost('news', 'imported', ['post_date' => '2026-11-01 12:00:00', 'post_date_gmt' => '0000-00-00 00:00:00', 'post_modified_gmt' => '0000-00-00 00:00:00']);
+
+        $uploads = rtrim(config('services.academy.uploads_url'), '/');
+        $this->getJson('/api/news/edited')
+            ->assertJsonPath('data.image', $uploads.'/2026/12/dinner-601x338.jpg')
+            ->assertJsonPath('data.imageLarge', $uploads.'/2026/12/dinner.jpg')
+            ->assertJsonPath('data.publishedAt', '2026-12-01T10:00:00+00:00')
+            ->assertJsonPath('data.updatedAt', '2026-12-05T08:30:00+00:00');
+        $this->getJson('/api/news/imported')
+            ->assertJsonPath('data.imageLarge', '')
+            ->assertJsonPath('data.publishedAt', '2026-11-01T12:00:00+00:00')
+            ->assertJsonPath('data.updatedAt', '2026-11-01T12:00:00+00:00');
+    }
+
     public function test_comments_on_news_and_blog_wait_for_moderation(): void
     {
         $post = $this->makePost('post', 'mango');
