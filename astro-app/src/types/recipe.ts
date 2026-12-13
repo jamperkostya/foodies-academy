@@ -56,6 +56,7 @@ export interface Recipe {
   tip?: string | null; // "Совет от шефа": HTML of recipe_notes
   description?: string; // recipe_description: plain text under the title
   gallery?: string[]; // photo URLs, the cover first (cover + "gallery" field)
+  galleryLarge?: string[]; // the same photos in their original size, for structured data
   seoText?: string; // "SEO-текст" HTML from the WordPress admin, "" when empty
   // Dish types and countries with their /category/{slug} pages, only in GET /api/recipes/{slug}.
   seo?: Seo | null; // Yoast SEO, only in GET /api/recipes/{slug}

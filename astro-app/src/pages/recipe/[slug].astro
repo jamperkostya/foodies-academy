@@ -102,6 +102,8 @@ const hasRating = recipe.comments > 0 || ratedReviews.length > 0;
 // Two or more photos, or a video recipe: the hero cover becomes a carousel.
 const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
 const hasGallery = photos.length > 1 || Boolean(recipe.youtubeId);
+// Google wants recipe images of 1200px and more: the originals, not the carousel's 601px size.
+const schemaPhotos = recipe.galleryLarge?.length ? recipe.galleryLarge : photos;
 
 // "Обновлено" only for a recipe edited after the day it was published.
 const DAY = 24 * 60 * 60 * 1000;
@@ -133,7 +135,7 @@ const recipeSchema = jsonLd({
 	"@type": "Recipe",
 	name: recipe.title,
 	inLanguage: lang,
-	image: photos,
+	image: schemaPhotos,
 	description: schemaDescription,
 	author: recipe.author ? { "@type": "Person", name: recipe.author.name } : undefined,
 	datePublished: recipe.publishedAt,

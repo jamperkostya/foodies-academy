@@ -66,7 +66,9 @@ class RecipesApiTest extends SiteTestCase
 
     public function test_gallery_video_and_description(): void
     {
-        $photo = fn (string $file) => tap($this->makePost('attachment', $file), fn ($id) => $this->meta($id, '_wp_attachment_metadata', serialize(['file' => "2018/11/$file.jpg"])));
+        $photo = fn (string $file) => tap($this->makePost('attachment', $file), fn ($id) => $this->meta($id, '_wp_attachment_metadata', serialize([
+            'file' => "2018/11/$file.jpg", 'sizes' => ['medium' => ['file' => "$file-601x601.jpg"]],
+        ])));
         [$cover, $second] = [$photo('cover'), $photo('second')];
         $this->recipe('carbonara', [], [
             '_thumbnail_id' => (string) $cover,
@@ -78,13 +80,16 @@ class RecipesApiTest extends SiteTestCase
 
         $uploads = rtrim(config('services.academy.uploads_url'), '/');
         $this->getJson('/api/recipes/carbonara')
-            ->assertJsonPath('data.gallery', ["$uploads/2018/11/cover.jpg", "$uploads/2018/11/second.jpg"])
+            ->assertJsonPath('data.gallery', ["$uploads/2018/11/cover-601x601.jpg", "$uploads/2018/11/second-601x601.jpg"])
+            // Originals for structured data: Google wants photos of 1200px and more.
+            ->assertJsonPath('data.galleryLarge', ["$uploads/2018/11/cover.jpg", "$uploads/2018/11/second.jpg"])
             ->assertJsonPath('data.youtubeId', 'H89sF9Kdw_4')
             ->assertJsonPath('data.description', 'Паста без сливок.');
         // Not a YouTube link: no video; no photos: an empty gallery.
         $this->getJson('/api/recipes/plain')
             ->assertJsonPath('data.youtubeId', null)
             ->assertJsonPath('data.gallery', [])
+            ->assertJsonPath('data.galleryLarge', [])
             ->assertJsonPath('data.description', '');
     }
 
