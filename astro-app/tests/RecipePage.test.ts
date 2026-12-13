@@ -295,7 +295,25 @@ describe("/recipe/[slug]", () => {
 
 		expect(html).not.toContain("carousel--gallery");
 		expect(html).not.toContain("data-hero-video");
-		expect(html).toContain("article-hero__img");
+		// A real <img> with the title as alt, not a CSS background: Google Images can index it.
+		const img = html.match(/<img[^>]*class="article-hero__img"[^>]*>/)?.[0] ?? "";
+		expect(img).toContain(`src="https://foodies.academy/wp-content/uploads/borscht-601x601.jpg"`);
+		expect(img).toContain(`alt="Украинский борщ"`);
+		expect(html).not.toMatch(/article-hero__img[^>]*background-image/);
+	});
+
+	it("gives the structured data the full-size photos when the API has them", async () => {
+		const galleryLarge = ["https://foodies.academy/a.jpg", "https://foodies.academy/b.jpg"];
+		const { html, schema } = await renderRecipe("borscht", {
+			gallery: ["https://foodies.academy/a-601x601.jpg", "https://foodies.academy/b-601x601.jpg"],
+			galleryLarge,
+			youtubeId: null,
+		});
+
+		expect(schema.image).toEqual(galleryLarge);
+		// The carousel keeps the lighter 601px photos.
+		expect(html).toContain(`src="https://foodies.academy/a-601x601.jpg"`);
+		expect(html).not.toContain(`src="https://foodies.academy/a.jpg"`);
 	});
 
 	it("puts two or more photos into a carousel", async () => {

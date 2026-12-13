@@ -533,6 +533,9 @@ class Recipes
         // Text under the title, "" when empty.
         $recipe['description'] = trim(html_entity_decode(strip_tags($meta['recipe_description'] ?? ''), ENT_QUOTES | ENT_HTML5));
         $recipe['gallery'] = $this->gallery($meta, $recipe['image']);
+        // Full-size photos for structured data and link previews: Google asks for 1200px+,
+        // the carousel above keeps the 601px size.
+        $recipe['galleryLarge'] = $this->galleryLarge($meta);
         // For the page's structured data: the video's upload date is the recipe's last change,
         // and the Yoast focus keyword goes to "keywords" ("" when not set).
         $recipe['updatedAt'] = Carbon::parse(str_starts_with($post->post_modified_gmt, '0000') ? $post->post_date_gmt : $post->post_modified_gmt, 'UTC')->toIso8601String();
@@ -622,6 +625,16 @@ class Recipes
         $photos = array_map(fn ($id) => $urls[$id] ?? '', $ids);
 
         return array_values(array_unique(array_filter([$cover, ...$photos])));
+    }
+
+    /** The cover and the gallery photos in their original size, in the carousel's order. */
+    private function galleryLarge(array $meta): array
+    {
+        $ids = @unserialize($meta['gallery'] ?? '', ['allowed_classes' => false]);
+        $ids = array_values(array_unique(array_filter([$this->coverId($meta), ...(is_array($ids) ? array_map('intval', $ids) : [])])));
+        $urls = app(Attachments::class)->urls($ids, original: true);
+
+        return array_values(array_unique(array_filter(array_map(fn ($id) => $urls[$id] ?? '', $ids))));
     }
 
     /**

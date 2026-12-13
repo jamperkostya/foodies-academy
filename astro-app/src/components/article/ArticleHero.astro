@@ -73,7 +73,8 @@ const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, i
 		<div class="article-hero__media">
 			{media ? <Fragment set:html={media} /> : (
 				<Fragment>
-					<div class="article-hero__img" style={`background-image: url('${image}')`}></div>
+					{/* An <img>, not a CSS background: Google Images indexes it, and it gets the title as alt. */}
+					{image && <img class="article-hero__img" src={image} alt={title} fetchpriority="high" decoding="async" />}
 					{withVideo && (
 						<button type="button" class="article-hero__play no-print" data-hero-video>
 							<Icon name="youtube-play" width={42} height={29} />
@@ -222,8 +223,9 @@ const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, i
 	&__img {
 		position: absolute;
 		inset: 0;
-		background-size: cover;
-		background-position: center;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 		transition: transform .6s var(--ease);
 	}
 	&__media:hover &__img {
