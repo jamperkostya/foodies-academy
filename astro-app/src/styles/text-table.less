@@ -1,0 +1,39 @@
+// Tables in the texts from WordPress: a recipe's history and tip, the SEO text, pages and articles.
+.origin-story-content,
+.tip-box__text,
+.seo-text__body,
+.page-content {
+	// The block lets a table too wide for a phone scroll sideways instead of widening the page.
+	table {
+		display: block;
+		max-width: 100%;
+		margin: 16px 0;
+		overflow-x: auto;
+		overflow-wrap: normal;
+		font-size: 14px;
+		line-height: 1.5;
+		@media @tablet {
+			font-size: 16px;
+		}
+		@media print {
+			display: table;
+		}
+	}
+	td, th {
+		padding: 6px 8px;
+		border: var(--border-width) solid var(--color-border-search-form);
+		text-align: left;
+		vertical-align: top;
+		@media @tablet {
+			padding: 8px 12px;
+		}
+	}
+	// The editor writes the header row as plain cells (no <thead>): there the first row and column are the labels.
+	th, tbody:first-child > tr:first-child > td, td:first-child {
+		font-weight: 600;
+		color: var(--color-black);
+	}
+	th, tbody:first-child > tr:first-child > td {
+		background: var(--color-light-grey);
+	}
+}
