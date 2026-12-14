@@ -4,6 +4,7 @@ import PageHero from "../../../components/layout/PageHero.astro";
 import CardGrid from "../../../components/ui/CardGrid.astro";
 import RecipeCard from "../../../components/recipes/RecipeCard.astro";
 import type { RecipeCollection } from "../../../types/recipeCollection";
+import SEOTextSection from "../../../components/sections/SEOTextSection.astro";
 import Pagination from "../../../components/ui/Pagination.astro";
 import { pageHref, pageNumber, pageParams } from "../../../utils/pagination";
 import { builds, langOf, langOfRoute, localize, recipesWord, t, withLang, type Lang } from "../../../i18n";
@@ -31,7 +32,7 @@ const response = await fetch(withLang(lang, `${API_URL}/collections/${slug}?page
 if (!response.ok) {
 	throw new Error(`Collection "${slug}" from ${API_URL}: HTTP ${response.status}`);
 }
-const { data: collection }: { data: RecipeCollection & { heading?: string | null; description?: string | null; total: number; pages: number } } = await response.json();
+const { data: collection }: { data: RecipeCollection & { heading?: string | null; description?: string | null; seoText?: string | null; total: number; pages: number } } = await response.json();
 const recipes = collection.recipes ?? [];
 const count = collection.total;
 
@@ -58,6 +59,7 @@ const translations = page === 1 && menuOf(otherLang).footer.some((column) => col
 		</CardGrid>
 		<Pagination page={page} pages={collection.pages} base={`/collections/${slug}`} />
 	</section>
+	{page === 1 && <SEOTextSection html={collection.seoText} />}
 </BaseLayout>
 
 <style lang="less">

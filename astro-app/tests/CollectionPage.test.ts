@@ -20,6 +20,12 @@ describe("/collections/[slug]", () => {
 		expect(html).toMatch(/<meta name="description" content="Что приготовить\."/);
 	});
 
+	it("shows the collection's text under the recipes", async () => {
+		const html = await render({ title: "На Новый год", seoText: "<h2>План на 31 декабря</h2>" });
+
+		expect(html).toContain("<h2>План на 31 декабря</h2>");
+	});
+
 	it("makes them of the title otherwise", async () => {
 		const html = await render({ title: "С курицей", heading: null, description: null });
 

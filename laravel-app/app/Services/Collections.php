@@ -17,12 +17,13 @@ class Collections
 {
     private const COLLECTIONS = [
         // Picked by ID (an address may change), shown in this order. {year} is the coming one.
+        // Its texts are about the whole menu: "горячее на Новый год" is the blog article's query.
         'novogodniy-stol' => [
             'title' => 'На Новый год',
             'title_en' => 'For New Year',
-            'heading' => 'Новогодний стол {year}: рецепты салатов, закусок и горячего',
+            'heading' => 'Новогодний стол {year}: меню, салаты и закуски с фото',
             'heading_en' => 'New Year {year} Menu: Salads, Starters and Mains',
-            'description' => 'Что приготовить на Новый год {year}: оливье и сельдь под шубой, холодец и закуски, утка, индейка и торты. Пошаговые рецепты с фото.',
+            'description' => 'Что приготовить на Новый год {year}: меню на 6 человек и план на два дня. Оливье, сельдь под шубой, холодец, закуски и торты — пошагово с фото.',
             'description_en' => 'What to cook for New Year {year}: Olivier salad, cold starters, roast duck and turkey, and cakes. Step-by-step recipes with photos.',
             'months' => [11, 12, 1], // first in the list, and so on the home page
             'recipes' => [
@@ -111,6 +112,7 @@ class Collections
             'title' => Lang::text(self::COLLECTIONS[$slug]['title'], self::COLLECTIONS[$slug]['title_en']),
             'heading' => $this->text($slug, 'heading'),
             'description' => $this->text($slug, 'description'),
+            'seoText' => $this->seoText($slug),
         ] + $this->recipes->paginate($this->query($slug), $page, $perPage);
     }
 
@@ -122,8 +124,21 @@ class Collections
             return null;
         }
 
-        // The year turns in July, so the page is ready for the holidays well ahead of them.
-        return str_replace('{year}', (string) now()->startOfMonth()->addMonths(6)->year, Lang::text($collection[$key], $collection["{$key}_en"]));
+        return $this->withYear(Lang::text($collection[$key], $collection["{$key}_en"]));
+    }
+
+    /** HTML shown under the recipes, from database/content/collections/{slug}.{lang}.html, or null. */
+    private function seoText(string $slug): ?string
+    {
+        $file = database_path("content/collections/$slug.".Lang::current().'.html');
+
+        return is_file($file) ? $this->withYear(file_get_contents($file)) : null;
+    }
+
+    /** The year turns in July, so the page is ready for the holidays well ahead of them. */
+    private function withYear(string $text): string
+    {
+        return str_replace('{year}', (string) now()->startOfMonth()->addMonths(6)->year, $text);
     }
 
     /** Published Russian recipes of the collection: the picked ones in their order, or with any of its ingredients, most viewed first. */
