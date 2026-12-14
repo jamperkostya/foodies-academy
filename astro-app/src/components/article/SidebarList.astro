@@ -24,7 +24,8 @@ const { title, items } = Astro.props;
 		{items.map((item) => (
 			<li class="sidebar-list__item">
 				<a class="sidebar-list__link flex gap-12 items-center" href={localize(lang, item.href)}>
-					<span class="sidebar-list__img" style={`background-image: url('${item.image}')`}></span>
+					{/* Decorative: the title is right next to it. */}
+					{item.image && <img class="sidebar-list__img" src={item.image} alt="" width="52" height="52" loading="lazy" decoding="async" />}
 					<span>
 						<strong class="sidebar-list__title">{item.title}</strong>
 						<small class="sidebar-list__meta">{item.meta}</small>
@@ -43,8 +44,7 @@ const { title, items } = Astro.props;
 		width: 52px;
 		height: 52px;
 		border-radius: var(--border-radius-10);
-		background-size: cover;
-		background-position: center;
+		object-fit: cover;
 		flex-shrink: 0;
 	}
 	&__title {

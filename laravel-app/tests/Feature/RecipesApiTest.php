@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\SiteTestCase;
 
@@ -204,5 +205,73 @@ class RecipesApiTest extends SiteTestCase
         $this->assertSame(['varenyky'], array_column($data['similar'], 'slug'));
         // Most viewed first.
         $this->assertSame(['holubtsi', 'salo'], array_column($data['fromCountry'], 'slug'));
+    }
+
+    public function test_similar_recipes_are_matched_by_product_and_rare_ones_count_more(): void
+    {
+        $shuba = $this->recipe('shuba');
+        $hering = $this->recipe('rote-bete-hering');
+        $soup = $this->recipe('soup');
+        $salad = $this->recipe('salad');
+        $cake = $this->recipe('cake');
+        // The same products under different terms; salt is in most recipes.
+        $this->term('ingredient', 'seld-slabosolenaya', 'Сельдь слабосоленая', [$shuba]);
+        $this->term('ingredient', 'seledka', 'Селёдка дунайка', [$hering]);
+        $this->term('ingredient', 'svyokla', 'Свёкла', [$shuba]);
+        $this->term('ingredient', 'svekla-krasnaya', 'Свекла красная', [$hering]);
+        $this->term('ingredient', 'sol', 'Соль', [$shuba, $soup, $salad]);
+        $this->term('ingredient', 'muka', 'Мука', [$cake]);
+        $this->term('course', 'salats', 'Салаты', [$shuba, $salad]);
+
+        // The salad beats the soup with the same ingredient: the same dish type. The cake shares none.
+        $this->assertSame(
+            ['rote-bete-hering', 'salad', 'soup'],
+            array_column($this->getJson('/api/recipes/shuba')->json('data.similar'), 'slug'),
+        );
+    }
+
+    public function test_the_primary_dish_type_goes_first(): void
+    {
+        $id = $this->recipe('shuba');
+        $this->term('course', 'snacks', 'Закуски', [$id]);
+        $salads = $this->term('course', 'salats', 'Салаты', [$id]);
+        $slugs = fn () => array_column($this->getJson('/api/recipes/shuba')->json('data.categoryLinks.course'), 'slug');
+
+        $this->assertSame(['snacks', 'salats'], $slugs());
+
+        $this->meta($id, '_yoast_wpseo_primary_course', (string) $salads);
+        Cache::flush();
+        $this->assertSame(['salats', 'snacks'], $slugs());
+    }
+
+    public function test_recipe_without_ingredients_has_no_similar_ones(): void
+    {
+        $this->recipe('plain');
+        $this->term('ingredient', 'sol', 'Соль', [$this->recipe('soup')]);
+
+        $this->getJson('/api/recipes/plain')->assertOk()->assertJsonPath('data.similar', []);
+    }
+
+    public function test_times_in_minutes_and_larger_photo_sizes(): void
+    {
+        $cover = $this->makePost('attachment', 'cover');
+        $this->meta($cover, '_wp_attachment_metadata', serialize(['file' => '2026/01/cover.jpg', 'sizes' => [
+            'medium' => ['file' => 'cover-601x601.jpg', 'width' => 601],
+            'large' => ['file' => 'cover-1024x1024.jpg', 'width' => 1024],
+            // Cropped: not for the srcset.
+            'post-thumbnail' => ['file' => 'cover-825x510.jpg', 'width' => 825],
+        ]]));
+        $small = $this->makePost('attachment', 'small');
+        $this->meta($small, '_wp_attachment_metadata', serialize(['file' => '2026/01/small.jpg', 'sizes' => ['medium' => ['file' => 'small-601x601.jpg', 'width' => 601]]]));
+        $this->recipe('borscht', [], [
+            '_thumbnail_id' => (string) $cover, 'gallery' => serialize([(string) $small]),
+            'recipe_prep_time' => '20', 'recipe_prep_time_text' => 'минут', 'recipe_cook_time' => '1,5', 'recipe_cook_time_text' => 'часа',
+        ]);
+        $uploads = config('services.academy.uploads_url').'/2026/01';
+
+        $data = $this->getJson('/api/recipes/borscht')->json('data');
+
+        $this->assertSame([20, 90], [$data['prepMinutes'], $data['cookMinutes']]);
+        $this->assertSame(["$uploads/cover-601x601.jpg" => "$uploads/cover-601x601.jpg 601w, $uploads/cover-1024x1024.jpg 1024w"], $data['gallerySrcset']);
     }
 }

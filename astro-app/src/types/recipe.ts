@@ -49,6 +49,8 @@ export interface Recipe {
   // The rest is only in GET /api/recipes/{slug}; "" / null / [] when not filled in WordPress.
   prepTime?: string; // "15 мин"
   cookTime?: string; // "1 ч 5 мин"
+  prepMinutes?: number; // the same as numbers, 0 when not filled in, for structured data
+  cookMinutes?: number;
   complexity?: string; // "Очень легко"
   calories?: number | null; // per serving
   steps?: { text: string; group: string }[];
@@ -56,13 +58,14 @@ export interface Recipe {
   tip?: string | null; // "Совет от шефа": HTML of recipe_notes
   description?: string; // recipe_description: plain text under the title
   gallery?: string[]; // photo URLs, the cover first (cover + "gallery" field)
+  gallerySrcset?: Record<string, string>; // photo URL from `gallery` → srcset with its larger sizes
   galleryLarge?: string[]; // the same photos in their original size, for structured data
   seoText?: string; // "SEO-текст" HTML from the WordPress admin, "" when empty
   // Dish types and countries with their /category/{slug} pages, only in GET /api/recipes/{slug}.
   seo?: Seo | null; // Yoast SEO, only in GET /api/recipes/{slug}
   categoryLinks?: { course: { name: string; slug: string }[]; country: { name: string; slug: string }[] };
   author?: AuthorSummary | null; // posts.post_author
-  similar?: Recipe[]; // recipes sharing the most ingredients, most first
+  similar?: Recipe[]; // recipes with the closest ingredients, closest first
   fromCountry?: Recipe[]; // recipes of the same cuisine, most viewed first, without the similar ones
   youtubeId?: string | null; // video recipe from recipe_video_embed
   publishedAt?: string; // ISO date of publication, only in GET /api/recipes/{slug}: datePublished

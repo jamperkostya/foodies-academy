@@ -81,17 +81,20 @@ const recipeHrefs = slugs.map((slug) => `/recipe/${slug}`);
 .error-hero {
 	position: relative;
 	overflow: hidden;
+	margin-bottom: 45px;
 	padding: 88px 0 72px;
 	background: var(--color-cream);
 	text-align: center;
 	@media (max-width: 640px) {
+		margin-bottom: 25px;
 		padding: 64px 0 48px;
 	}
 }
 
 .error-hero__float {
 	position: absolute;
-	left: var(--x);
+	// Never past the right edge: on phones the emoji is wider than the few % left there.
+	left: min(var(--x), calc(100% - 48px));
 	top: var(--y);
 	font-size: 40px;
 	opacity: .9;
@@ -259,6 +262,10 @@ const recipeHrefs = slugs.map((slug) => `/recipe/${slug}`);
 .error-hero__actions {
 	flex-wrap: wrap;
 	justify-content: center;
+	// .btn--secondary has a margin of its own, which pushed it off the row.
+	.btn {
+		margin-bottom: 0;
+	}
 }
 
 .error-hero__random.is-shuffling {

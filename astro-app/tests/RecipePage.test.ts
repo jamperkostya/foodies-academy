@@ -230,7 +230,7 @@ describe("/recipe/[slug]", () => {
 		expect(html).toMatch(/<a href="\/author\/mariana" class="author-card__link"[^>]*>\s*<img[^>]*src="https:\/\/foodies\.academy\/mariana\.jpg"[^>]*>\s*<strong[^>]*>Mariana Demidova</);
 		expect(html).toMatch(/<a href="\/author\/mariana" class="btn btn--secondary author-card__btn"[^>]*>Профиль автора</);
 		expect(html).toMatch(/author-card__info[^>]*>368 рецептов</);
-		expect(schema.author).toEqual({ "@type": "Person", name: "Mariana Demidova" });
+		expect(schema.author).toEqual({ "@type": "Person", name: "Mariana Demidova", url: "https://foodies.academy/author/mariana" });
 	});
 
 	it("shows the chef's tip from recipe_notes, and only when there is one", async () => {
@@ -314,6 +314,55 @@ describe("/recipe/[slug]", () => {
 		// The carousel keeps the lighter 601px photos.
 		expect(html).toContain(`src="https://foodies.academy/a-601x601.jpg"`);
 		expect(html).not.toContain(`src="https://foodies.academy/a.jpg"`);
+	});
+
+	it("offers larger sizes of the cover and the carousel's photos to sharp screens", async () => {
+		const gallerySrcset = { [apiRecipe.image]: `${apiRecipe.image} 601w, https://foodies.academy/borscht-1024x1024.jpg 1024w` };
+		const { html } = await renderRecipe("borscht", { gallerySrcset });
+		const cover = html.match(/<img[^>]*class="article-hero__img"[^>]*>/)?.[0] ?? "";
+		expect(cover).toContain("borscht-1024x1024.jpg 1024w");
+		expect(cover).toContain("sizes=");
+
+		// Only the first photo has larger sizes.
+		const { html: carousel } = await renderRecipe("borscht", { gallery: [apiRecipe.image, "https://foodies.academy/b.jpg"], gallerySrcset });
+		const photos = carousel.match(/<img[^>]*class="carousel__photo"[^>]*>/g) ?? [];
+		expect(photos[0]).toContain("borscht-1024x1024.jpg 1024w");
+		expect(photos[1]).not.toMatch(/srcset|sizes/);
+	});
+
+	it("gives preparation and cooking time to the structured data only together", async () => {
+		const { schema } = await renderRecipe("borscht", { prepMinutes: 20, cookMinutes: 80 });
+		expect(schema).toMatchObject({ prepTime: "PT20M", cookTime: "PT80M" });
+
+		const { schema: salad } = await renderRecipe("borscht", { prepMinutes: 20, cookMinutes: 0 });
+		expect(salad.prepTime).toBeUndefined();
+		expect(salad.cookTime).toBeUndefined();
+	});
+
+	it("leads back to the dish type in the breadcrumbs", async () => {
+		const { html } = await renderRecipe("borscht", { categoryLinks: { course: [{ name: "Супы", slug: "soups" }, { name: "Закуски", slug: "snacks" }], country: [] } });
+		const crumbs = html.match(/<ol class="breadcrumbs__list"[\s\S]*?<\/ol>/)?.[0] ?? "";
+		expect(crumbs).toMatch(/href="\/categories"[\s\S]*href="\/category\/soups"[^>]*>Супы<[\s\S]*Украинский борщ/);
+		expect(crumbs).not.toContain("snacks");
+	});
+
+	it("shows no zero rating in the hero before the first review", async () => {
+		const { html } = await renderRecipe("borscht", { rating: 0, comments: 0, reviews: [] });
+		expect(html).not.toContain("article-hero__meta");
+
+		// Reviews without stars: only their count.
+		const { html: unrated } = await renderRecipe("borscht", { rating: 0, comments: 2 });
+		const meta = unrated.match(/<div class="article-hero__meta[\s\S]*?<\/div>/)?.[0] ?? "";
+		expect(meta).toContain("2 отзыва");
+		expect(meta).not.toContain("stars");
+	});
+
+	it("shows the photos of similar recipes as images with the recipe's name", async () => {
+		const { html } = await renderRecipe("borscht", { similar: [{ ...apiRecipe, slug: "shchi", title: "Щи", image: "https://foodies.academy/shchi.jpg" }] });
+		const card = html.match(/<img[^>]*class="recipe-card__img"[^>]*>/)?.[0] ?? "";
+		expect(card).toContain('src="https://foodies.academy/shchi.jpg"');
+		expect(card).toContain('alt="Щи"');
+		expect(html).toMatch(/<img[^>]*class="sidebar-list__img"[^>]*src="https:\/\/foodies\.academy\/shchi\.jpg"/);
 	});
 
 	it("puts two or more photos into a carousel", async () => {

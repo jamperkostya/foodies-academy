@@ -252,16 +252,23 @@ class Recipes
         return (int) ($meta['pld_like_count'] ?? 0) - abs((int) ($meta['pld_dislike_count'] ?? 0));
     }
 
-    /** Dish types and countries of a recipe with slugs for /category/{slug}: {course: [{name, slug}], country: [...]}. */
+    /**
+     * Dish types and countries of a recipe with slugs for /category/{slug}: {course: [{name, slug}], country: [...]}.
+     * The primary dish type chosen in Yoast goes first: the page's breadcrumbs lead to it.
+     */
     private function categoryLinks(int $postId): array
     {
+        $primary = (int) $this->db->table('postmeta')->where('post_id', $postId)->where('meta_key', '_yoast_wpseo_primary_course')->value('meta_value');
         $rows = $this->db->table('term_relationships as r')
             ->join('term_taxonomy as tt', 'tt.term_taxonomy_id', '=', 'r.term_taxonomy_id')
             ->join('terms as t', 't.term_id', '=', 'tt.term_id')
             ->where('r.object_id', $postId)
             ->whereIn('tt.taxonomy', ['course', 'cuisine'])
             ->orderBy('r.term_order')
-            ->get(['tt.taxonomy', 't.term_id', 't.name', 't.slug']);
+            ->orderBy('t.term_id')
+            ->get(['tt.taxonomy', 't.term_id', 't.name', 't.slug'])
+            ->sortBy(fn ($row) => (int) $row->term_id !== $primary)
+            ->values();
         $rows = $this->translateTerms($rows);
         $links = fn (string $taxonomy) => $rows->where('taxonomy', $taxonomy)
             ->map(fn ($row) => ['name' => html_entity_decode($row->name, ENT_QUOTES | ENT_HTML5), 'slug' => $row->slug])
@@ -521,8 +528,11 @@ class Recipes
 
         // Quick facts: an empty value means "not filled in WordPress", and the page hides it.
         $meta = $this->meta([$post->ID])->get($post->ID, []);
-        $recipe['prepTime'] = $this->formatMinutes($this->minutes($meta['recipe_prep_time'] ?? '', $meta['recipe_prep_time_text'] ?? ''));
-        $recipe['cookTime'] = $this->formatMinutes($this->minutes($meta['recipe_cook_time'] ?? '', $meta['recipe_cook_time_text'] ?? ''));
+        // As numbers too, for the structured data (prepTime, cookTime).
+        $recipe['prepMinutes'] = $this->minutes($meta['recipe_prep_time'] ?? '', $meta['recipe_prep_time_text'] ?? '');
+        $recipe['cookMinutes'] = $this->minutes($meta['recipe_cook_time'] ?? '', $meta['recipe_cook_time_text'] ?? '');
+        $recipe['prepTime'] = $this->formatMinutes($recipe['prepMinutes']);
+        $recipe['cookTime'] = $this->formatMinutes($recipe['cookMinutes']);
         $recipe['complexity'] = trim($meta['complexity'] ?? '');
         $recipe['calories'] = is_numeric($meta['calorific_value'] ?? null) && $meta['calorific_value'] > 0 ? (int) $meta['calorific_value'] : null;
         $recipe['steps'] = $this->steps($post->ID);
@@ -536,6 +546,8 @@ class Recipes
         // Full-size photos for structured data and link previews: Google asks for 1200px+,
         // the carousel above keeps the 601px size.
         $recipe['galleryLarge'] = $this->galleryLarge($meta);
+        // Larger sizes of the carousel's photos, for sharp screens.
+        $recipe['gallerySrcset'] = app(Attachments::class)->srcsets($this->photoIds($meta));
         // For the page's structured data: the video's upload date is the recipe's last change,
         // and the Yoast focus keyword goes to "keywords" ("" when not set).
         $recipe['updatedAt'] = Carbon::parse(str_starts_with($post->post_modified_gmt, '0000') ? $post->post_date_gmt : $post->post_modified_gmt, 'UTC')->toIso8601String();
@@ -627,11 +639,18 @@ class Recipes
         return array_values(array_unique(array_filter([$cover, ...$photos])));
     }
 
+    /** Attachment IDs of the cover and the gallery photos, in the carousel's order. */
+    private function photoIds(array $meta): array
+    {
+        $ids = @unserialize($meta['gallery'] ?? '', ['allowed_classes' => false]);
+
+        return array_values(array_unique(array_filter([$this->coverId($meta), ...(is_array($ids) ? array_map('intval', $ids) : [])])));
+    }
+
     /** The cover and the gallery photos in their original size, in the carousel's order. */
     private function galleryLarge(array $meta): array
     {
-        $ids = @unserialize($meta['gallery'] ?? '', ['allowed_classes' => false]);
-        $ids = array_values(array_unique(array_filter([$this->coverId($meta), ...(is_array($ids) ? array_map('intval', $ids) : [])])));
+        $ids = $this->photoIds($meta);
         $urls = app(Attachments::class)->urls($ids, original: true);
 
         return array_values(array_unique(array_filter(array_map(fn ($id) => $urls[$id] ?? '', $ids))));
@@ -711,40 +730,13 @@ class Recipes
         return $this->present($posts);
     }
 
-    /**
-     * Recipes sharing the most ingredients with this one; ties go to the most viewed.
-     */
+    /** Recipes closest to this one by their ingredients (SimilarRecipes), closest first. */
     public function getSimilarRecipes(int $postId, int $limit = 10): array
     {
-        $ingredients = $this->db->table('term_relationships as r')
-            ->join('term_taxonomy as tt', 'tt.term_taxonomy_id', '=', 'r.term_taxonomy_id')
-            ->where('r.object_id', $postId)
-            ->where('tt.taxonomy', 'ingredient')
-            ->pluck('r.term_taxonomy_id');
-        if ($ingredients->isEmpty()) {
-            return [];
-        }
+        $similar = app(SimilarRecipes::class)->ids($postId, $limit);
 
-        $shared = $this->db->table('term_relationships as r')
-            ->join('posts as p', 'p.ID', '=', 'r.object_id')
-            ->leftJoin('post_views_realtime as v', function ($join) {
-                $join->on('v.post_id', '=', 'p.ID')
-                    ->where('v.view_type', 'normal')
-                    ->where('v.output_type', 'content');
-            })
-            ->whereIn('r.term_taxonomy_id', $ingredients)
-            ->where('p.ID', '!=', $postId)
-            ->where('p.post_type', 'recipe')
-            ->where('p.post_status', 'publish')
-            ->tap(fn ($q) => $this->translations->scope($q))
-            ->groupBy('p.ID', 'v.post_views_total')
-            ->orderByRaw('COUNT(*) DESC')
-            ->orderByDesc('v.post_views_total')
-            ->limit($limit)
-            ->pluck('p.ID');
-
-        // Keep the order of $shared: whereIn returns rows in any order.
-        $posts = $this->db->table('posts')->whereIn('ID', $shared)->get()->sortBy(fn ($post) => $shared->search($post->ID));
+        // Keep the order of $similar: whereIn returns rows in any order.
+        $posts = $this->db->table('posts')->whereIn('ID', $similar)->get()->sortBy(fn ($post) => $similar->search($post->ID));
 
         return $this->present($posts->values());
     }
