@@ -47,7 +47,8 @@ const translations = page === 1 && menuOf(otherLang).footer.some((column) => col
 	title={`${heading}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
 	translations={translations}
 	description={description}
-	breadcrumbs={[{ label: t(lang, "Подборки") }, { label: collection.title }]}>
+	image={recipes[0]?.image}
+	breadcrumbs={[{ label: t(lang, "Подборки"), href: "/collections" }, { label: collection.title }]}>
 	<PageHero slot="hero" eyebrow={t(lang, "Подборка")} description={description}>
 		{collection.heading ?? <>{t(lang, "Рецепты")}{" "}<span class="page-hero__accent">{collection.title.toLowerCase()}</span></>}
 	</PageHero>

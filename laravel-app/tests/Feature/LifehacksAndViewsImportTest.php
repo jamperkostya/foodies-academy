@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Http;
 use Tests\SiteTestCase;
 
 class LifehacksAndViewsImportTest extends SiteTestCase
@@ -85,6 +86,30 @@ class LifehacksAndViewsImportTest extends SiteTestCase
             ->assertJsonPath('data.name', 'Соль')
             ->assertJsonPath('data.seoText', '<p>Всё о соли</p>')
             ->assertJsonPath('data.recipes.0.slug', 'borscht');
+    }
+
+    public function test_an_ingredient_drops_the_titles_of_yoasts_template_and_keeps_its_own(): void
+    {
+        $id = $this->recipe('borscht');
+        $this->term('ingredient', 'apelsin', 'Апельсин', [$id]);
+        $this->term('ingredient', 'avokado', 'Авокадо', [$id]);
+        $head = fn (string $title, string $description) => Http::response([['yoast_head_json' => [
+            'title' => $title, 'description' => $description, 'og_title' => $title, 'og_description' => $description,
+        ]]]);
+        Http::fake([
+            '*slug=apelsin*' => $head('Блюда с Апельсин - Foodies.Academy', 'Ингредиент: Апельсин - какие блюда можно с ним приготовить?'),
+            '*slug=avokado*' => $head('Рецепты с авокадо - Foodies.Academy', '17 рецептов с авокадо.'),
+        ]);
+
+        $this->getJson('/api/ingredients/apelsin')
+            ->assertJsonPath('data.seo.title', null)
+            ->assertJsonPath('data.seo.description', null)
+            ->assertJsonPath('data.seo.og.title', null)
+            ->assertJsonPath('data.seo.og.description', null)
+            ->assertJsonPath('data.seo.index', true);
+        $this->getJson('/api/ingredients/avokado')
+            ->assertJsonPath('data.seo.title', 'Рецепты с авокадо - Foodies.Academy')
+            ->assertJsonPath('data.seo.og.description', '17 рецептов с авокадо.');
     }
 
     public function test_every_ingredient_with_a_published_recipe(): void

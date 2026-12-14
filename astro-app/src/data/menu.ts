@@ -89,6 +89,7 @@ async function build(lang: Lang, ru: { courses: Term[]; countries: Term[] } | nu
 			},
 			{
 				title: t(lang, 'Подборки рецептов'),
+				href: localize(lang, '/collections'),
 				items: (collections as unknown as { title: string; slug: string }[]).map((collection) => ({
 					title: collection.title,
 					href: localize(lang, `/collections/${collection.slug}`),

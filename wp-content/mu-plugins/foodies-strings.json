@@ -69,6 +69,10 @@
 		"en": "{name}: {n} {recipes} on Foodies Academy."
 	},
 	{
+		"ru": "{name}: рецепты с фото",
+		"en": "{name}: Recipes with Photos"
+	},
+	{
 		"ru": "{name}: рецепты с пошаговыми фото на Foodies Academy.",
 		"en": "{name}: recipes with step-by-step photos on Foodies Academy."
 	},
@@ -953,12 +957,12 @@
 		"en": "Recipes {collection}"
 	},
 	{
-		"ru": "Рецепты по ингредиентам",
-		"en": "Recipes by ingredient"
+		"ru": "Рецепты к празднику и по главному продукту: выберите подборку и готовьте по пошаговым фото.",
+		"en": "Recipes for an occasion or built around one ingredient: pick a collection and cook along with step-by-step photos."
 	},
 	{
-		"ru": "Рецепты с ингредиентом «{name}»",
-		"en": "Recipes with {name}"
+		"ru": "Рецепты по ингредиентам",
+		"en": "Recipes by ingredient"
 	},
 	{
 		"ru": "С прошлого визита новых рецептов у ваших авторов нет.",

@@ -1,0 +1,30 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/layout/PageHero.astro";
+import CardGrid from "../components/ui/CardGrid.astro";
+import CollectionCard from "../components/collections/CollectionCard.astro";
+import type { RecipeCollection } from "../types/recipeCollection";
+import { langOf, t, withLang } from "../i18n";
+const lang = langOf(Astro.url);
+const API_URL = import.meta.env.API_URL ?? "http://localhost:8000/api";
+const { data: collections }: { data: RecipeCollection[] } = await fetch(withLang(lang, `${API_URL}/collections`)).then((r) => r.json());
+
+const description = t(lang, "Рецепты к празднику и по главному продукту: выберите подборку и готовьте по пошаговым фото.");
+---
+<BaseLayout bilingual title={t(lang, "Подборки рецептов")} description={description} image={collections[0]?.image} breadcrumbs={[{ label: t(lang, "Подборки") }]}>
+	<PageHero slot="hero" eyebrow={t(lang, "Каталог")} description={description}>
+		{t(lang, "Подборки рецептов")}
+	</PageHero>
+
+	<section class="collections-list section-item">
+		<CardGrid minCardWidth={260}>
+			{collections.map((collection) => <CollectionCard collection={collection} />)}
+		</CardGrid>
+	</section>
+</BaseLayout>
+
+<style lang="less">
+.collections-list {
+	padding-top: 25px;
+}
+</style>

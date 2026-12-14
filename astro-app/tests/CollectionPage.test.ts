@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import CollectionsPage from "../src/pages/collections.astro";
 import CollectionPage from "../src/pages/collections/[slug]/[...page].astro";
 
 const render = async (collection: object) => {
@@ -25,5 +26,23 @@ describe("/collections/[slug]", () => {
 
 		expect(h1(html)).toBe("Рецепты с курицей");
 		expect(html).toMatch(/<title>Рецепты с курицей/);
+	});
+});
+
+describe("/collections", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("lists every collection", async () => {
+		vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data: [
+			{ slug: "novogodniy-stol", title: "На Новый год", count: 24, image: "https://img.test/a.jpg" },
+			{ slug: "s-kuricey", title: "С курицей", count: 56, image: "https://img.test/b.jpg" },
+		] })));
+		const container = await AstroContainer.create();
+		const html = await container.renderToString(CollectionsPage, { partial: false });
+
+		expect(h1(html)).toBe("Подборки рецептов");
+		expect(html).toContain('<a href="/collections/novogodniy-stol" class="collection-card"');
+		expect(html).toContain('<a href="/collections/s-kuricey" class="collection-card"');
+		expect(html).toContain('<meta property="og:image" content="https://img.test/a.jpg">');
 	});
 });

@@ -228,16 +228,35 @@ class Ingredients
 
         $list = $this->recipes->paginate($posts, $page, $perPage);
         $english = $this->englishSlug((int) $term->term_id);
+        $name = html_entity_decode($term->name, ENT_QUOTES | ENT_HTML5);
 
         return [
-            'name' => html_entity_decode($term->name, ENT_QUOTES | ENT_HTML5),
+            'name' => $name,
             'slug' => $term->slug,
             'count' => (int) $term->count,
             'indexed' => $this->indexed($list['total'], isset($this->withOwnText()[$term->term_id])),
             'seoText' => app(SeoText::class)->forTerm((int) $term->term_id),
-            'seo' => app(Seo::class)->forTerm('ingredient', $term->slug),
+            'seo' => $this->withoutTemplate(app(Seo::class)->forTerm('ingredient', $term->slug), $name),
             // The English page of the ingredient, if it has translated recipes.
             'translations' => array_filter([Lang::DEFAULT => $term->slug, 'en' => $english]),
         ] + $list;
+    }
+
+    /**
+     * Yoast's templates can't decline a name ("Блюда с Апельсин"): what they made is dropped, and
+     * the page uses its own title and description. Fields written by hand stay.
+     */
+    private function withoutTemplate(?array $seo, string $name): ?array
+    {
+        if (! $seo) {
+            return null;
+        }
+        foreach (['title' => "Блюда с $name - ", 'description' => "Ингредиент: $name - какие блюда можно с ним приготовить?"] as $field => $template) {
+            $made = fn (?string $text) => $text !== null && ($field === 'title' ? str_starts_with($text, $template) : $text === $template);
+            $seo[$field] = $made($seo[$field]) ? null : $seo[$field];
+            $seo['og'][$field] = $made($seo['og'][$field]) ? null : $seo['og'][$field];
+        }
+
+        return $seo;
     }
 }
