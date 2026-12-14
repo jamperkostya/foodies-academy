@@ -53,7 +53,7 @@ const RENAMED_INGREDIENTS: Record<string, string> = {
 	"chereshkovyiy-sellerey": "selderey-chereshkovyiy",
 	"chesnok-suhoy-molotyiy": "chesnok-sushjonyj-molotyj",
 	"fasol-krasnaja-sladkaja": "fasol-krasnaya",
-	"fenhel": "lukovica-fenhelja",
+	"fenhel": "semena-fenhelya",
 	"gorchitsa-chernaya": "semena-gorchicy-chernye",
 	"grib-shiitake": "gribyi-shiitake",
 	"griby": "griby-lesnye-svezhie",
