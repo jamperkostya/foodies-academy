@@ -8,13 +8,30 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Recipe collections ("С курицей", "С мясом"…): recipes with any of the listed ingredients.
+ * Recipe collections ("С курицей", "С мясом"…): recipes with any of the listed ingredients,
+ * or hand-picked ones ("На Новый год").
  * Ingredients are listed by exact name, because a name search mixes things up:
  * "кур" also finds "Яйцо куриное", "паст" finds "Томатная паста".
  */
 class Collections
 {
     private const COLLECTIONS = [
+        // Picked by ID (an address may change), shown in this order. {year} is the coming one.
+        'novogodniy-stol' => [
+            'title' => 'На Новый год',
+            'title_en' => 'For New Year',
+            'heading' => 'Новогодний стол {year}: рецепты салатов, закусок и горячего',
+            'heading_en' => 'New Year {year} Menu: Salads, Starters and Mains',
+            'description' => 'Что приготовить на Новый год {year}: оливье и сельдь под шубой, холодец и закуски, утка, индейка и торты. Пошаговые рецепты с фото.',
+            'description_en' => 'What to cook for New Year {year}: Olivier salad, cold starters, roast duck and turkey, and cakes. Step-by-step recipes with photos.',
+            'months' => [11, 12, 1], // first in the list, and so on the home page
+            'recipes' => [
+                27967, 999, 17535, 27521, 12706, // salads: herring under a fur coat (the card's cover), Olivier, Caesar, shrimp cocktail, beet and herring
+                996, 5045, 20908, 27938, 159, 14968, 21181, 3854, 1594, 13701, // starters: aspics, forshmak, herring, tartare, shrimp, cold meats, pâté, vitello tonnato
+                1134, 882, 21273, 767, 12333, 2944, // mains: ducks, turkeys, pork knuckle, salmon
+                12365, 5430, 13339, // cakes: Black Forest, Dobos, Santiago
+            ],
+        ],
         's-kuricey' => [
             'title' => 'С курицей',
             'title_en' => 'With Chicken',
@@ -66,7 +83,11 @@ class Collections
     /** Every collection with its recipe count and the cover of its most viewed recipe. */
     public function getAll(): array
     {
-        return collect(self::COLLECTIONS)->map(function ($collection, $slug) {
+        return collect(self::COLLECTIONS)->sortBy(fn ($collection) => match (true) {
+            ! isset($collection['months']) => 1,
+            in_array(now()->month, $collection['months'], true) => 0,
+            default => 2,
+        })->map(function ($collection, $slug) {
             $top = $this->recipes->present($this->query($slug)->limit(1)->get(['p.*']));
 
             return [
@@ -88,12 +109,35 @@ class Collections
         return [
             'slug' => $slug,
             'title' => Lang::text(self::COLLECTIONS[$slug]['title'], self::COLLECTIONS[$slug]['title_en']),
+            'heading' => $this->text($slug, 'heading'),
+            'description' => $this->text($slug, 'description'),
         ] + $this->recipes->paginate($this->query($slug), $page, $perPage);
     }
 
-    /** Published Russian recipes with any of the collection's ingredients, most viewed first. */
+    /** The collection's own text, or null: the site then makes one of its title. */
+    private function text(string $slug, string $key): ?string
+    {
+        $collection = self::COLLECTIONS[$slug];
+        if (! isset($collection[$key])) {
+            return null;
+        }
+
+        // The year turns in July, so the page is ready for the holidays well ahead of them.
+        return str_replace('{year}', (string) now()->startOfMonth()->addMonths(6)->year, Lang::text($collection[$key], $collection["{$key}_en"]));
+    }
+
+    /** Published Russian recipes of the collection: the picked ones in their order, or with any of its ingredients, most viewed first. */
     private function query(string $slug): Builder
     {
+        if ($ids = self::COLLECTIONS[$slug]['recipes'] ?? null) {
+            $query = $this->db->table('posts as p')
+                ->where('p.post_type', 'recipe')
+                ->where('p.post_status', 'publish')->tap(fn ($q) => app(Translations::class)->scope($q))
+                ->whereIn('p.ID', $ids);
+
+            return $query->orderByRaw('FIELD('.$query->getGrammar()->wrap('p.ID').', '.implode(', ', $ids).')');
+        }
+
         $termIds = $this->db->table('term_taxonomy as tt')
             ->join('terms as t', 't.term_id', '=', 'tt.term_id')
             ->where('tt.taxonomy', 'ingredient')
