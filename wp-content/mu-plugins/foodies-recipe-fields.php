@@ -8,6 +8,8 @@
  *                shows the featured image first, then these photos.
  *              - "История происхождения": HTML in post meta "history" (ACF's key). The site shows
  *                it in the origin story block, nothing when it is empty.
+ *              - "Калорийность и сложность": post meta "calorific_value" (kcal per serving) and
+ *                "complexity" (ACF's keys).
  */
 
 if (!defined('ABSPATH')) {
@@ -16,6 +18,10 @@ if (!defined('ABSPATH')) {
 
 const FOODIES_GALLERY_KEY = 'gallery';
 const FOODIES_HISTORY_KEY = 'history';
+const FOODIES_CALORIES_KEY = 'calorific_value';
+const FOODIES_COMPLEXITY_KEY = 'complexity';
+// Laravel translates these values (Recipes::COMPLEXITY): a new one needs its English name there.
+const FOODIES_COMPLEXITY = ['Очень легко', 'Легко', 'Средне', 'Сложно'];
 // The same text saved by Carbon Fields. Laravel reads it first, so it is dropped when the box saves.
 const FOODIES_HISTORY_CARBON_KEY = '_crb_recipe_history';
 
@@ -46,6 +52,20 @@ add_action('add_meta_boxes_recipe', function (WP_Post $post) {
 		printf('<input type="hidden" name="foodies_gallery" value="%s">', esc_attr(implode(',', $ids)));
 		echo '<p><button type="button" class="button foodies-gallery__add">Добавить фото</button></p>';
 	}, 'recipe', 'normal', 'high');
+
+	add_meta_box('foodies-facts', 'Калорийность и сложность', function (WP_Post $post) {
+		wp_nonce_field('foodies_facts', 'foodies_facts_nonce');
+		$complexity = (string) get_post_meta($post->ID, FOODIES_COMPLEXITY_KEY, true);
+		printf(
+			'<p><label>Калорийность, ккал на порцию<br><input type="number" name="foodies_calories" value="%s" min="0" step="1"></label></p>',
+			esc_attr((string) get_post_meta($post->ID, FOODIES_CALORIES_KEY, true))
+		);
+		echo '<p><label>Сложность<br><select name="foodies_complexity"><option value="">— не указана —</option>';
+		foreach (FOODIES_COMPLEXITY as $value) {
+			printf('<option%s>%s</option>', selected($complexity, $value, false), esc_html($value));
+		}
+		echo '</select></label></p><p class="description">Пустые поля на сайте не показываются. Английская версия берёт значения русского рецепта.</p>';
+	}, 'recipe', 'side');
 
 	add_meta_box('foodies-history', 'История происхождения', function (WP_Post $post) {
 		wp_nonce_field('foodies_history', 'foodies_history_nonce');
@@ -131,5 +151,24 @@ add_action('save_post_recipe', function (int $post_id) {
 		update_post_meta($post_id, FOODIES_HISTORY_KEY, wp_slash($history));
 	} else {
 		delete_post_meta($post_id, FOODIES_HISTORY_KEY);
+	}
+});
+
+add_action('save_post_recipe', function (int $post_id) {
+	if (!isset($_POST['foodies_facts_nonce'])
+		|| !wp_verify_nonce($_POST['foodies_facts_nonce'], 'foodies_facts')
+		|| (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+		|| wp_is_post_revision($post_id)
+		|| !current_user_can('edit_post', $post_id)) {
+		return;
+	}
+	$calories = max(0, (int) ($_POST['foodies_calories'] ?? 0));
+	$complexity = (string) wp_unslash($_POST['foodies_complexity'] ?? '');
+	$values = [
+		FOODIES_CALORIES_KEY => $calories ? (string) $calories : '',
+		FOODIES_COMPLEXITY_KEY => in_array($complexity, FOODIES_COMPLEXITY, true) ? $complexity : '',
+	];
+	foreach ($values as $key => $value) {
+		$value === '' ? delete_post_meta($post_id, $key) : update_post_meta($post_id, $key, $value);
 	}
 });
