@@ -25,7 +25,7 @@ const image = page.image || "https://foodies.academy/wp-content/uploads/2025/11/
 			<span class="promo__more">{t(lang, "Подробнее →")}</span>
 		</div>
 		<div class="promo__media">
-			<div class="promo__img" style={`background-image:url('${image}')`}></div>
+			<img class="promo__img" src={image} alt={page.title} loading="lazy" decoding="async" />
 		</div>
 	</a>
 </section>

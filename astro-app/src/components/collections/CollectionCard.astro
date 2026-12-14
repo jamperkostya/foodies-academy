@@ -12,7 +12,7 @@ const { collection } = Astro.props;
 ---
 
 <a href={localize(lang, `/collections/${collection.slug}`)} class="collection-card">
-	<div class="collection-card__img" style={`background-image: url('${collection.image}')`}></div>
+	{collection.image && <img class="collection-card__img" src={collection.image} alt={collection.title} loading="lazy" decoding="async" />}
 	<span class="collection-card__arrow" aria-hidden="true">
 		<Icon name="arrow-recipe" width={33} height={33} />
 	</span>
@@ -64,8 +64,9 @@ const { collection } = Astro.props;
 	position: absolute;
 	inset: 0;
 	z-index: 0;
-	background-size: cover;
-	background-position: center;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 	transition: transform .5s var(--ease);
 }
 

@@ -1,0 +1,29 @@
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import CollectionPage from "../src/pages/collections/[slug]/[...page].astro";
+
+const render = async (collection: object) => {
+	vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data: { recipes: [], total: 24, page: 1, pages: 1, ...collection } })));
+	const container = await AstroContainer.create();
+	return container.renderToString(CollectionPage, { params: { slug: "x" }, partial: false });
+};
+const h1 = (html: string) => html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+
+describe("/collections/[slug]", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("uses the collection's own heading and description", async () => {
+		const html = await render({ title: "На Новый год", heading: "Новогодний стол 2027", description: "Что приготовить." });
+
+		expect(h1(html)).toBe("Новогодний стол 2027");
+		expect(html).toMatch(/<title>Новогодний стол 2027/);
+		expect(html).toMatch(/<meta name="description" content="Что приготовить\."/);
+	});
+
+	it("makes them of the title otherwise", async () => {
+		const html = await render({ title: "С курицей", heading: null, description: null });
+
+		expect(h1(html)).toBe("Рецепты с курицей");
+		expect(html).toMatch(/<title>Рецепты с курицей/);
+	});
+});

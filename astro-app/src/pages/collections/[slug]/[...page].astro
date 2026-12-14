@@ -31,11 +31,12 @@ const response = await fetch(withLang(lang, `${API_URL}/collections/${slug}?page
 if (!response.ok) {
 	throw new Error(`Collection "${slug}" from ${API_URL}: HTTP ${response.status}`);
 }
-const { data: collection }: { data: RecipeCollection & { total: number; pages: number } } = await response.json();
+const { data: collection }: { data: RecipeCollection & { heading?: string | null; description?: string | null; total: number; pages: number } } = await response.json();
 const recipes = collection.recipes ?? [];
 const count = collection.total;
 
-const description = t(lang, "{n} {recipes} {collection}: самые популярные у наших читателей — первыми.", { n: count, recipes: recipesWord(lang, count), collection: collection.title.toLowerCase() });
+const description = collection.description ?? t(lang, "{n} {recipes} {collection}: самые популярные у наших читателей — первыми.", { n: count, recipes: recipesWord(lang, count), collection: collection.title.toLowerCase() });
+const heading = collection.heading ?? t(lang, "Рецепты {collection}", { collection: collection.title.toLowerCase() });
 // The collection in the other language: when it has recipes there (it is in that menu).
 const otherLang: Lang = lang === "ru" ? "en" : "ru";
 const translations = page === 1 && menuOf(otherLang).footer.some((column) => column.items.some((item) => item.href === localize(otherLang, `/collections/${slug}`)))
@@ -43,12 +44,12 @@ const translations = page === 1 && menuOf(otherLang).footer.some((column) => col
 	: undefined;
 ---
 <BaseLayout
-	title={`${t(lang, "Рецепты {collection}", { collection: collection.title.toLowerCase() })}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
+	title={`${heading}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
 	translations={translations}
 	description={description}
 	breadcrumbs={[{ label: t(lang, "Подборки") }, { label: collection.title }]}>
 	<PageHero slot="hero" eyebrow={t(lang, "Подборка")} description={description}>
-		{t(lang, "Рецепты")}{" "}<span class="page-hero__accent">{collection.title.toLowerCase()}</span>
+		{collection.heading ?? <>{t(lang, "Рецепты")}{" "}<span class="page-hero__accent">{collection.title.toLowerCase()}</span></>}
 	</PageHero>
 
 	<section class="collection section-item">

@@ -57,9 +57,9 @@ const cardProps = ({ recipe, ...card }: HeroCard) => ({ ...card, href: localize(
 <section class="hero section-item">
 	<div class="carousel carousel--hero">
 		<div class="carousel__track">
-			{heroGroups.map((group) =>
+			{heroGroups.map((group, i) =>
 				group.kind === "tall" ? (
-					<VideoCard {...cardProps(group.card)} />
+					<VideoCard {...cardProps(group.card)} priority={i === 0} />
 				) : (
 					<div class="hero__stack">
 						{group.cards.map((card) => (

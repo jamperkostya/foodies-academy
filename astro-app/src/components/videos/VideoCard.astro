@@ -18,15 +18,17 @@ interface Props {
 	videoId?: string;
 	// Filter groups this card matches, when its carousel has filters.
 	groups?: string[];
+	// The page's largest picture on load: fetched first instead of lazily.
+	priority?: boolean;
 	// Mix-in class from the parent, e.g. "carousel__item".
 	class?: string;
 }
 
-const { href, size, image, title, views, likes, comments, rating, videoId, groups, class: className } = Astro.props;
+const { href, size, image, title, views, likes, comments, rating, videoId, groups, priority = false, class: className } = Astro.props;
 ---
 
 <a href={localize(lang, href)} class:list={["video-card", `video-card--${size}`, className]} data-groups={groups && JSON.stringify(groups)}>
-	<div class="video-card__img" style={`background-image:url('${image}')`}></div>
+	{image && <img class="video-card__img" src={image} alt={title} loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" />}
 	<div class="video-card__top">
 		{/* A span, not a button: the whole card is already a link. */}
 		{videoId ? <span class="video-card__play-badge" data-video-id={videoId}><Icon name="youtube-play" width={42} height={29} /></span> : null}

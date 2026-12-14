@@ -150,12 +150,20 @@ const tabs = [
 		});
 	}
 
+	// Decorative: the recipe's title or the author's name is right next to it.
+	function photo(className: string, src: string) {
+		const img = el("img", className);
+		img.alt = "";
+		img.loading = "lazy";
+		img.src = src;
+		return img;
+	}
+
 	function recipeItem(recipe: RecipeCard, onRemove?: () => void) {
 		const item = el("li", "profile-card");
 		const link = el("a", "profile-card__link");
 		link.href = href(`/recipe/${recipe.slug}`);
-		const image = el("span", "profile-card__img");
-		if (recipe.image) image.style.backgroundImage = `url("${recipe.image}")`;
+		const image = recipe.image ? photo("profile-card__img", recipe.image) : el("span", "profile-card__img");
 		const meta = [recipe.time, ...Object.values(recipe.categories.course)].filter(Boolean).join(" · ");
 		link.append(image, el("span", "profile-card__title", recipe.title), el("span", "profile-card__meta", meta));
 		item.append(link);
@@ -206,8 +214,7 @@ const tabs = [
 				const item = el("li", "profile-author");
 				const link = el("a", "profile-author__link flex gap-12 items-center");
 				link.href = href(`/author/${author.slug}`);
-				const avatar = el("span", "profile-author__avatar", author.avatar ? "" : author.name.slice(0, 1));
-				if (author.avatar) avatar.style.backgroundImage = `url("${author.avatar}")`;
+				const avatar = author.avatar ? photo("profile-author__avatar", author.avatar) : el("span", "profile-author__avatar", author.name.slice(0, 1));
 				const text = el("span", "profile-author__text");
 				text.append(el("strong", "profile-author__name", author.name), el("span", "profile-author__meta", `${author.recipes} ${pluralc(author.recipes, ["рецепт", "рецепта", "рецептов"])}`));
 				link.append(avatar, text);
@@ -321,8 +328,10 @@ const tabs = [
 }
 
 .profile :global(.profile-card__img) {
+	width: 100%;
 	aspect-ratio: 4 / 3;
-	background: var(--color-light-grey) center / cover no-repeat;
+	background: var(--color-light-grey);
+	object-fit: cover;
 }
 
 .profile :global(.profile-card__title) {
@@ -369,7 +378,8 @@ const tabs = [
 	width: 52px;
 	height: 52px;
 	border-radius: 50%;
-	background: var(--color-light-grey) center / cover no-repeat;
+	background: var(--color-light-grey);
+	object-fit: cover;
 	font-weight: 700;
 }
 
