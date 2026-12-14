@@ -4,12 +4,15 @@
 import AdSlot from "../ui/AdSlot.astro";
 import Icon from "../ui/Icon.astro";
 import VideoPlayer from "../videos/VideoPlayer.astro";
+import { HERO_SIZES } from "../../utils/heroSizes";
 import { langOf, t } from "../../i18n";
 const lang = langOf(Astro.url);
 
 interface Props {
 	title: string;
 	photos: string[];
+	// Photo URL → srcset with its larger sizes.
+	srcsets?: Record<string, string>;
 	youtubeId?: string | null;
 	// AdSense unit of the last slide.
 	adUnit: string;
@@ -17,7 +20,7 @@ interface Props {
 	host?: string;
 }
 
-const { title, photos, youtubeId, adUnit, host } = Astro.props;
+const { title, photos, srcsets, youtubeId, adUnit, host } = Astro.props;
 ---
 <div class="recipe-gallery">
 	<div class="carousel carousel--gallery">
@@ -33,6 +36,8 @@ const { title, photos, youtubeId, adUnit, host } = Astro.props;
 					<img
 						class="carousel__photo"
 						src={src}
+						srcset={srcsets?.[src]}
+						sizes={srcsets?.[src] && HERO_SIZES}
 						alt={photos.length > 1 ? t(lang, "{title} — фото {n}", { title, n: i + 1 }) : title}
 						loading={i === 0 && !youtubeId ? "eager" : "lazy"}
 						decoding="async"

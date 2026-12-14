@@ -3,6 +3,7 @@
 // The "meta" slot goes under the description (rating for a recipe, author for a lifehack).
 // The "media" slot replaces the cover (a recipe's photo / video carousel).
 import Icon from "../ui/Icon.astro";
+import { HERO_SIZES } from "../../utils/heroSizes";
 import { langOf, localize, t } from "../../i18n";
 const lang = langOf(Astro.url);
 
@@ -19,6 +20,8 @@ interface Props {
 	// Hidden when empty.
 	description?: string;
 	image: string;
+	// Larger sizes of the cover, for sharp screens.
+	srcset?: string;
 	// Main button: jumps to a section of the page.
 	anchor: { href: string; label: string };
 	// The cover's play button; off for articles without a video.
@@ -33,8 +36,9 @@ interface Props {
 
 // Rendered first: a slot filled by a false condition still "exists", but renders to "".
 const media = Astro.slots.has("media") ? (await Astro.slots.render("media")).trim() : "";
+const meta = Astro.slots.has("meta") ? (await Astro.slots.render("meta")).trim() : "";
 
-const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, image, anchor, withVideo = true, videoLabel = t(lang, "Смотреть видео"), printable = false, favorite, flush = false } = Astro.props;
+const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, image, srcset, anchor, withVideo = true, videoLabel = t(lang, "Смотреть видео"), printable = false, favorite, flush = false } = Astro.props;
 ---
 <section class:list={["article-hero", { "article-hero--flush": flush }]}>
 	<div class="article-hero__container container grid gap-40 items-center">
@@ -52,7 +56,7 @@ const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, i
 				{titleAccent && <span class="article-hero__accent section-title__accent">{titleAccent}</span>}
 			</h1>
 			{description && <p class="article-hero__desc">{description}</p>}
-			{Astro.slots.has("meta") && <div class="article-hero__meta flex items-center gap-10"><slot name="meta" /></div>}
+			{meta && <div class="article-hero__meta flex items-center gap-10"><Fragment set:html={meta} /></div>}
 			<div class="article-hero__actions flex flex-wrap items-center gap-20 no-print">
 				<a href={localize(lang, anchor.href)} class="btn">{anchor.label}</a>
 				{favorite && (
@@ -74,7 +78,7 @@ const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, i
 			{media ? <Fragment set:html={media} /> : (
 				<Fragment>
 					{/* An <img>, not a CSS background: Google Images indexes it, and it gets the title as alt. */}
-					{image && <img class="article-hero__img" src={image} alt={title} fetchpriority="high" decoding="async" />}
+					{image && <img class="article-hero__img" src={image} srcset={srcset} sizes={srcset && HERO_SIZES} alt={title} fetchpriority="high" decoding="async" />}
 					{withVideo && (
 						<button type="button" class="article-hero__play no-print" data-hero-video>
 							<Icon name="youtube-play" width={42} height={29} />

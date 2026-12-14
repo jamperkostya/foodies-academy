@@ -54,11 +54,12 @@ const { data: recipe }: { data: Recipe } = await response.json();
 const course = Object.values(recipe.categories.course).join(', ');
 const country = Object.values(recipe.categories.country).join(', ');
 
-// Recipes sharing the most ingredients with this one (from Laravel); the top 3 also go to the sidebar.
+// Recipes with the closest ingredients (from Laravel); the top 3 also go to the sidebar.
 const similarRecipes = recipe.similar ?? [];
 // Recipes of the same cuisine; Laravel leaves out the similar ones, so the two blocks don't repeat.
 const countryRecipes = recipe.fromCountry ?? [];
 const countryLink = recipe.categoryLinks?.country[0];
+const courseLink = recipe.categoryLinks?.course[0];
 const sidebarRecipes = similarRecipes.slice(0, 3).map((item) => ({
 	title: item.title,
 	meta: [item.time, ...Object.values(item.categories.course)].filter(Boolean).join(" · "),
@@ -137,11 +138,15 @@ const recipeSchema = jsonLd({
 	inLanguage: lang,
 	image: schemaPhotos,
 	description: schemaDescription,
-	author: recipe.author ? { "@type": "Person", name: recipe.author.name } : undefined,
+	author: recipe.author
+		? { "@type": "Person", name: recipe.author.name, url: new URL(localize(lang, `/author/${recipe.author.slug}`), Astro.site ?? "https://foodies.academy").href }
+		: undefined,
 	datePublished: recipe.publishedAt,
 	dateModified: updated,
 	recipeCategory: course,
 	recipeCuisine: country,
+	// Google takes prepTime and cookTime only together.
+	...(recipe.prepMinutes && recipe.cookMinutes ? { prepTime: `PT${recipe.prepMinutes}M`, cookTime: `PT${recipe.cookMinutes}M` } : {}),
 	totalTime: `PT${recipe.minutes}M`,
 	recipeYield: `${servings} ${pluralOf(lang, servings, [t(lang, "порция"), t(lang, "порции"), t(lang, "порций")])}`,
 	nutrition: recipe.calories ? { "@type": "NutritionInformation", calories: t(lang, "{n} ккал", { n: recipe.calories }) } : undefined,
@@ -170,7 +175,11 @@ const recipeSchema = jsonLd({
 	type="article"
 	title={recipe.title}
 	description={description}
-	breadcrumbs={[{ label: t(lang, "Рецепты"), href: "/categories" }, { label: recipe.title }]}
+	breadcrumbs={[
+		{ label: t(lang, "Рецепты"), href: "/categories" },
+		...(courseLink ? [{ label: courseLink.name, href: `/category/${courseLink.slug}` }] : []),
+		{ label: recipe.title },
+	]}
 	translations={Object.fromEntries(Object.entries(recipe.translations ?? {}).map(([code, slug]) => [code, localize(code as Lang, `/recipe/${slug}`)]))}>
 	<script type="application/ld+json" is:inline set:html={recipeSchema} />
 
@@ -181,6 +190,7 @@ const recipeSchema = jsonLd({
 		title={recipe.title}
 		description={recipe.description}
 		image={recipe.image}
+		srcset={recipe.gallerySrcset?.[recipe.image]}
 		withVideo={false}
 		badgeLinks={recipe.categoryLinks?.course.map((term) => ({ name: term.name, href: `/category/${term.slug}` }))}
 		labelLinks={recipe.categoryLinks?.country.map((term) => ({ name: term.name, href: `/category/${term.slug}` }))}
@@ -189,11 +199,11 @@ const recipeSchema = jsonLd({
 		flush
 		favorite={{ slug: recipe.slug, id: recipe.id }}
 	>
-		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
+		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} srcsets={recipe.gallerySrcset} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
 		<Fragment slot="meta">
-			<Stars rating={recipe.rating} />
-			<strong>{recipe.rating}</strong>
-			<a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>
+			{/* Nobody has rated it yet: "0 stars" would look like a bad rating. */}
+			{recipe.rating > 0 && <Fragment><Stars rating={recipe.rating} /><strong>{recipe.rating}</strong></Fragment>}
+			{recipe.comments > 0 && <a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>}
 		</Fragment>
 	</ArticleHero>
 
