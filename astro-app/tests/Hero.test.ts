@@ -46,4 +46,14 @@ describe("Hero", () => {
 		expect(html.match(/video-card__play-badge/g)).toHaveLength(1);
 		expect(html).toContain('data-video-id="H89sF9Kdw_4"');
 	});
+
+	it("loads only the first photo right away", async () => {
+		const html = await (await AstroContainer.create()).renderToString(Hero, { props: { recipes } });
+		const photos = html.match(/<img[^>]*class="video-card__img"[^>]*>/g) ?? [];
+
+		expect(photos).toHaveLength(4);
+		expect(photos[0]).toContain('fetchpriority="high"');
+		expect(photos[0]).toContain('alt="Рецепт borscht"');
+		expect(photos.slice(1).every((photo) => photo.includes('loading="lazy"'))).toBe(true);
+	});
 });
