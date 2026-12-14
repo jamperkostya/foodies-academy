@@ -52,9 +52,10 @@ const description = t(lang, "{n} {recipes} с ингредиентом «{name}�
 <BaseLayout
 	seo={page === 1 ? ingredient.seo : null}
 	noindex={ingredient.indexed ? false : "follow"}
-	title={`${t(lang, "Рецепты с ингредиентом «{name}»", { name: ingredient.name })}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
+	title={`${t(lang, "{name}: рецепты с фото", { name: ingredient.name })}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
 	translations={page === 1 ? Object.fromEntries(Object.entries(ingredient.translations ?? {}).map(([code, slug]) => [code, localize(code as Lang, `/ingredient/${slug}`)])) : undefined}
 	description={description}
+	image={recipes[0]?.image}
 	breadcrumbs={[{ label: t(lang, "Ингредиенты") }, { label: ingredient.name }]}>
 	<PageHero slot="hero" eyebrow={t(lang, "Рецепты по ингредиентам")} description={description}>
 		<span class="page-hero__accent">{ingredient.name}</span>

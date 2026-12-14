@@ -45,12 +45,26 @@ describe(".htaccess", () => {
 		expect(text.indexOf("^recipe/([^/]+)/.+$")).toBeLessThan(text.indexOf("^(.+)/feed$"));
 	});
 
-	it("answers the old like buttons with 410 Gone", () => {
+	it("answers old like buttons, spam downloads and WordPress's search with 410 Gone", () => {
 		const text = htaccess([]);
 
 		expect(text).toContain(
-			"RewriteCond %{QUERY_STRING} (^|&)act=(un)?like(&|$)\nRewriteRule (^|/)index\\.php$ - [G]",
+			"RewriteCond %{QUERY_STRING} (^|&)act=(un)?like(&|$) [OR]\nRewriteCond %{QUERY_STRING} (^|&)(download|kcccount|attachment_id)= [NC]\nRewriteRule ^ - [G]",
 		);
+		expect(text).toContain("RewriteCond %{QUERY_STRING} (^|&)s=\nRewriteRule ^(index\\.php|en)?$ - [G]");
+		// Before the redirects, so /recipe/page/69?act=like is gone and not moved.
+		expect(text.indexOf("act=(un)?like")).toBeLessThan(text.indexOf("^recipe(/page"));
+	});
+
+	it("leads renamed ingredients, old pages and list pages that are gone to what replaced them", () => {
+		const text = htaccess([], [], { ids: [], slugs: [{ from: "recipe/tom-yam", to: "/recipe/goulash" }] });
+
+		expect(text).toContain("RewriteRule ^kontakty$ /contacts [R=301,L]");
+		expect(text).toContain("RewriteRule ^ingredient/kalmar$ /ingredient/kalmary [R=301,L]");
+		// Only when the page's file isn't there.
+		expect(text).toContain("RewriteCond %{DOCUMENT_ROOT}/$1/page/$2.html !-f\nRewriteRule ^((?:en/)?(?:category|ingredient|author|collections)/[^/]+)/page/([0-9]+)$ /$1 [R=301,L]");
+		// WordPress's old slug belongs to a post rewritten into another dish.
+		expect(text.indexOf("/recipe/tom-yam-gung-nam-khon")).toBeLessThan(text.indexOf("/recipe/goulash"));
 	});
 
 	it("leads shortlinks and changed recipe slugs to the pages, skipping the shortlinks for other addresses", () => {

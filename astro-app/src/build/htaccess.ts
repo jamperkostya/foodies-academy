@@ -24,6 +24,17 @@ const MOVED: [string, string][] = [
 	["^en/ingredient/shrimp-langoustines$", "/en/ingredient/langoustines"],
 	// The old theme's page of all recipes.
 	["^receipes$", "/categories"],
+	["^receipes/page/[0-9]+$", "/categories"],
+	["^courses$", "/categories"],
+	["^kontakty$", "/contacts"],
+	["^tag/pasta(/page/[0-9]+)?$", "/category/pastas-and-spices"],
+	["^tag/[^/]+(/page/[0-9]+)?$", "/blog"],
+	["^author/Mariana$", "/author/mariana"],
+	["^glavnaya-stranitsa(/feed)?$", "/"],
+	["^comments(/feed)?$", "/"],
+	["^en/comments(/feed)?$", "/en"],
+	// Its post was rewritten into a goulash, and _wp_old_slug leads there: this rule comes first.
+	["^recipe/tom-yam$", "/recipe/tom-yam-gung-nam-khon"],
 	["^registration$", "/register"],
 	["^my-account$", "/profile"],
 	["^(cart|checkout)$", "/"],
@@ -31,6 +42,38 @@ const MOVED: [string, string][] = [
 	["^(sitemap_index|[a-z_]+-sitemap[0-9]*)\\.xml$", "/sitemap.xml"],
 	["^feed$", "/"],
 ];
+
+// Ingredients renamed or merged in the admin: WordPress keeps no old slugs of terms.
+const RENAMED_INGREDIENTS: Record<string, string> = {
+	"anis": "semena-anisa",
+	"apelsinyi": "apelsin",
+	"arahisovoe-maslo": "maslo-arahisovoe",
+	"belyie-gribyi-nebolshogo-razmera": "belye-griby-svezhie",
+	"belyj-perec-molotyj-ne-objazatelno": "perets-belyiy-molotyiy",
+	"chereshkovyiy-sellerey": "selderey-chereshkovyiy",
+	"chesnok-suhoy-molotyiy": "chesnok-sushjonyj-molotyj",
+	"fasol-krasnaja-sladkaja": "fasol-krasnaya",
+	"fenhel": "semena-fenhelya",
+	"gorchitsa-chernaya": "semena-gorchicy-chernye",
+	"grib-shiitake": "gribyi-shiitake",
+	"griby": "griby-lesnye-svezhie",
+	"imbir-izmelchennyiy": "imbir-koren-izmelchennyj",
+	"kalmar": "kalmary",
+	"kapusta": "kapusta-svezhaya",
+	"kapusta-pekinskaya": "kapusta-pekinskaja-svezhaja",
+	"karp-sazan-ili-drugaja-ryba-srednego-razmera": "karp",
+	"kokosovaya-struzhka": "kokosovaja-struzhka",
+	"kornishonyi-marinovannyie": "kornishony",
+	"kurinaya-grudka": "kurinaja-grudka",
+	"maslo": "maslo-slivochnoe-82-5",
+	"maslo-arahisovoe-dlja-zharki": "maslo-arahisovoe",
+	"maslo-kunzhutnoe": "kunzhutnoe-maslo",
+	"mikro-grin": "mikrogrin",
+	"panchetta-narezannaya-kubikami": "panchetta-ili-bekon",
+	"perec-chjornyj-molotoj": "perets-chernyiy-molotyiy",
+	"ras-jel-hanut": "marokkanskaja-priprava-ras-jel-hanut",
+	"syr-parmezan-tjortyj": "syir-parmezan-tertyiy",
+};
 
 // The site has no RSS: a feed of a page (/ingredient/x/feed…) goes to the page itself.
 const FEED: [string, string] = ["^(.+)/feed$", "/$1"];
@@ -69,9 +112,13 @@ export function htaccess(
 		"# One address per page: without the slash at the end.",
 		"RewriteRule ^(.+)/$ /$1 [R=301,L]",
 		"",
-		"# Like buttons of the old theme: actions, not pages.",
-		"RewriteCond %{QUERY_STRING} (^|&)act=(un)?like(&|$)",
-		"RewriteRule (^|/)index\\.php$ - [G]",
+		"# Like buttons of the old theme, and spam links to files the site never had: gone.",
+		"RewriteCond %{QUERY_STRING} (^|&)act=(un)?like(&|$) [OR]",
+		"RewriteCond %{QUERY_STRING} (^|&)(download|kcccount|attachment_id)= [NC]",
+		"RewriteRule ^ - [G]",
+		"# WordPress's search, used by spam too; the site's own is /search?q=.",
+		"RewriteCond %{QUERY_STRING} (^|&)s=",
+		"RewriteRule ^(index\\.php|en)?$ - [G]",
 		"",
 		...(redirects.ids.length
 			? [
@@ -84,10 +131,15 @@ export function htaccess(
 			: []),
 		"# Addresses of the old WordPress site.",
 		...MOVED.map(rule),
+		...Object.entries(RENAMED_INGREDIENTS).map(([from, to]) => rule([`^ingredient/${from}$`, `/ingredient/${to}`])),
 		...redirects.slugs.map(({ from, to }) => rule([`^${escape(from)}$`, to])),
 		// The feed of a post too, in one step and not through /{slug}.
 		...blogSlugs.filter((slug) => !pages.has(slug)).map((slug) => rule([`^${escape(slug)}(/feed)?$`, `/blog/${slug}`])),
 		rule(FEED),
+		"",
+		"# The old site had more pages in a list: a page that is gone leads to the first one.",
+		"RewriteCond %{DOCUMENT_ROOT}/$1/page/$2.html !-f",
+		"RewriteRule ^((?:en/)?(?:category|ingredient|author|collections)/[^/]+)/page/([0-9]+)$ /$1 [R=301,L]",
 		"",
 		"# /recipe/x is served from recipe/x.html.",
 		// Not %{REQUEST_FILENAME}: for /news/feed it is …/news (the rest goes to PATH_INFO), news.html

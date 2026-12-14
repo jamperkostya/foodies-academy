@@ -55,6 +55,13 @@ describe("SEO head (BaseLayout)", () => {
 		expect(html).toContain('<meta property="og:type" content="website">');
 	});
 
+	it("has a picture for social networks on every page", async () => {
+		const html = await render(BaseLayout, { title: "Вход" }, page);
+
+		expect(html).toContain('<meta property="og:image" content="https://foodies.academy/og-default.jpg">');
+		expect(html).toContain('<meta name="twitter:image" content="https://foodies.academy/og-default.jpg">');
+	});
+
 	it("keeps the links of a page left out of the index", async () => {
 		const html = await render(BaseLayout, { title: "Кочугару", noindex: "follow" }, page);
 

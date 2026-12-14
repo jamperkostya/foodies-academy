@@ -46,7 +46,7 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 		// Videos, the blog and kitchen hacks are not translated yet; news and site pages only those
 		// with a translation (the API lists only them).
 		return {
-			pages: async () => [...["/", "/categories", "/kitchens", "/authors", "/news"].map((path) => ({ path: at(path) })), ...(await terms("/pages", ""))],
+			pages: async () => [...["/", "/categories", "/kitchens", "/collections", "/authors", "/news"].map((path) => ({ path: at(path) })), ...(await terms("/pages", ""))],
 			...common,
 			authors: () => terms("/authors", "/author"),
 			articles: async () => paths("/news", await load<string[]>(lang, "/news/slugs")),
@@ -55,7 +55,7 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 
 	return {
 		pages: async () => [
-			...["/", "/categories", "/kitchens", "/authors", "/news", "/video", "/blog", "/lifehacks"].map((path) => ({ path })),
+			...["/", "/categories", "/kitchens", "/collections", "/authors", "/news", "/video", "/blog", "/lifehacks"].map((path) => ({ path })),
 			...(await terms("/pages", "")),
 		],
 		...common,
