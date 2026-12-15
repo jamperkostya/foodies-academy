@@ -86,9 +86,6 @@ const quickFacts = [
 	{ icon: "kcal", size: 24, value: recipe.calories ? t(lang, "{n} ккал", { n: recipe.calories }) : "", label: t(lang, "На порцию") },
 ].filter((fact) => fact.value);
 
-// Only calories are stored in WordPress; the block is hidden without them.
-const nutrition = recipe.calories ? [{ label: t(lang, "Калории"), value: t(lang, "{n} ккал", { n: recipe.calories }) }] : [];
-
 // Star split from the reviews that have a rating; nothing to show without them.
 const ratedReviews = (recipe.reviews ?? []).filter((review) => review.rating);
 const ratingBars = ratedReviews.length
@@ -271,17 +268,6 @@ const recipeSchema = jsonLd({
 					{/* HTML from our own WordPress (recipe_notes). */}
 					<Fragment set:html={recipe.tip} />
 				</TipBox>
-			)}
-
-			{nutrition.length > 0 && (
-				<ContentBlock title={t(lang, "Пищевая ценность")} id="nutrition">
-					<span slot="hint">{t(lang, "на порцию")}</span>
-					<div class="nutrition-table">
-						{nutrition.map((item) => (
-							<div class="nutrition-table__row">{item.label}<strong class="nutrition-table__value">{item.value}</strong></div>
-						))}
-					</div>
-				</ContentBlock>
 			)}
 
 			{recipe.history && <OriginStory html={recipe.history} />}
@@ -509,29 +495,6 @@ const recipeSchema = jsonLd({
 		color: var(--color-red);
 		min-width: 64px;
 		display: inline-block;
-	}
-}
-
-.nutrition-table {
-	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 12px;
-	@media @tablet {
-		grid-template-columns: repeat(5, 1fr);
-	}
-	&__row {
-		background: var(--color-light-grey);
-		border-radius: var(--border-radius-10);
-		padding: 16px 12px;
-		text-align: center;
-		color: var(--color-black-50);
-		text-transform: uppercase;
-		font-size: 12px;
-	}
-	&__value {
-		font-size: 14px;
-		display: block;
-		color: var(--color-black);
 	}
 }
 

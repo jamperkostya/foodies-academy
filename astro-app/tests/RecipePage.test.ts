@@ -267,6 +267,16 @@ describe("/recipe/[slug]", () => {
 		expect(schema.nutrition).toBeUndefined();
 	});
 
+	it("shows calories once, in the quick facts, and keeps them in the structured data", async () => {
+		const { html, schema } = await renderRecipe("borscht", { calories: 440 });
+
+		const visible = html.replace(/<script[\s\S]*?<\/script>/g, "");
+		expect(visible.match(/440 ккал/g)).toHaveLength(1);
+		expect(html).toContain("На порцию");
+		expect(html).not.toContain('id="nutrition"');
+		expect(schema.nutrition).toEqual({ "@type": "NutritionInformation", calories: "440 ккал" });
+	});
+
 	it("describes the recipe as schema.org Recipe structured data", async () => {
 		const { recipe, schema } = await renderRecipe("borscht");
 
