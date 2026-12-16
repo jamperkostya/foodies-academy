@@ -10,10 +10,12 @@ interface Props {
 	value?: string;
 	multiline?: boolean;
 	hint?: string;
+	// Keeps ids unique when a page has two forms with the same fields (the gift dialog).
+	idPrefix?: string;
 }
 
-const { name, label, type = "text", autocomplete, required = false, minlength, value, multiline = false, hint } = Astro.props;
-const id = `field-${name}`;
+const { name, label, type = "text", autocomplete, required = false, minlength, value, multiline = false, hint, idPrefix = "field" } = Astro.props;
+const id = `${idPrefix}-${name}`;
 ---
 <div class="form-field" data-field={name}>
 	<label class="form-field__label" for={id}>{label}</label>

@@ -4,6 +4,7 @@ import Icon from "../ui/Icon.astro";
 import CategoriesMenu from "./CategoriesMenu.astro";
 import SearchForm from "./SearchForm.astro";
 import MobileNav from "./MobileNav.astro";
+import GiftBookBanner from "./GiftBookBanner.astro";
 import logo from "../../assets/images/logotype.png";
 import { langOf, localize, t, type Lang } from "../../i18n";
 const lang = langOf(Astro.url);
@@ -14,6 +15,9 @@ interface Props {
 }
 const others = Object.entries(Astro.props.translations ?? {}).filter(([code]) => code !== lang) as [Lang, string][];
 ---
+
+{/* Above the sticky header: scrolls away with the page. */}
+<GiftBookBanner />
 
 <header class="header no-print">
 	<div class="header__inner container">
