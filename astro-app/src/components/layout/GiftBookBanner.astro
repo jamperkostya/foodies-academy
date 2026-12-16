@@ -1,5 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import FormField from "../account/FormField.astro";
+import cover from "../../assets/images/gift-book-cover.jpg";
 import { langOf, localize, t } from "../../i18n";
 const lang = langOf(Astro.url);
 
@@ -8,28 +10,50 @@ const lang = langOf(Astro.url);
 const BOOK_URL = "https://foodies.academy/wp-content/uploads/books/novogodniy-stol-2027.pdf";
 // The book is in Russian; the nightly build drops the banner once the holidays are over.
 const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00");
+const title = t(lang, "Новогодний стол 2027");
 ---
 {show && (
 	<div class="gift-banner no-print">
 		<button type="button" class="gift-banner__btn container" data-gift-open>
-			<span class="gift-banner__icon" aria-hidden="true">🎁</span>
-			<span class="gift-banner__text">{t(lang, "Мы подготовили бесплатный подарок — книгу рецептов для новогоднего стола")}</span>
-			<span class="gift-banner__cta">{t(lang, "Получить")}</span>
+			<Image class="gift-banner__cover" src={cover} width={60} alt="" loading="lazy" />
+			<span class="gift-banner__label">{t(lang, "Подарок")}</span>
+			<span class="gift-banner__text">
+				<strong class="gift-banner__title">{title}</strong>
+				<span class="gift-banner__sub gift-banner__sub--short">{t(lang, "22 рецепта в подарок")}</span>
+				<span class="gift-banner__sub gift-banner__sub--full">{t(lang, "22 рецепта в PDF бесплатно за регистрацию")}</span>
+			</span>
+			<span class="gift-banner__cta">
+				{t(lang, "Получить")}
+				<svg class="gift-banner__arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+			</span>
 		</button>
 	</div>
 
 	<dialog class="gift-dialog" aria-labelledby="gift-dialog-title" data-gift-dialog>
-		<div class="gift-dialog__body">
-			<button type="button" class="gift-dialog__close" aria-label={t(lang, "Закрыть")} data-gift-close>×</button>
-			<h2 class="gift-dialog__title" id="gift-dialog-title">{t(lang, "Книга рецептов для новогоднего стола")}</h2>
+		<button type="button" class="gift-dialog__close" aria-label={t(lang, "Закрыть")} data-gift-close>
+			<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+		</button>
+
+		<div class="gift-dialog__media">
+			<Image class="gift-dialog__cover" src={cover} widths={[210, 420]} sizes="(min-width: 768px) 210px, 96px" alt={t(lang, "Обложка книги «{title}»", { title })} loading="lazy" />
+		</div>
+
+		<div class="gift-dialog__content">
+			<p class="gift-dialog__eyebrow">{t(lang, "Подарок от Foodies Academy")}</p>
+			<h2 class="gift-dialog__title" id="gift-dialog-title">{title}</h2>
+			<ul class="gift-dialog__features">
+				<li>{t(lang, "22 рецепта с фото")}</li>
+				<li>{t(lang, "Салаты, закуски, горячее и торты")}</li>
+				<li>{t(lang, "План: что приготовить заранее")}</li>
+			</ul>
 
 			<div data-gift-signup>
-				<p class="gift-dialog__text">{t(lang, "Зарегистрируйтесь на Foodies Academy — и книга откроется сразу.")}</p>
-				<form class="gift-dialog__form" novalidate data-gift-form>
+				<p class="gift-dialog__text">{t(lang, "Зарегистрируйтесь — и книга откроется сразу.")}</p>
+				<form novalidate data-gift-form>
 					<FormField idPrefix="gift" name="name" label={t(lang, "Имя")} autocomplete="name" required minlength={2} />
 					<FormField idPrefix="gift" name="email" label="E-mail" type="email" autocomplete="email" required />
 					<FormField idPrefix="gift" name="password" label={t(lang, "Пароль")} type="password" autocomplete="new-password" required minlength={8} hint={t(lang, "Не короче 8 символов")} />
-					<button type="submit" class="btn gift-dialog__btn">{t(lang, "Зарегистрироваться и получить книгу")}</button>
+					<button type="submit" class="btn gift-dialog__btn">{t(lang, "Получить книгу")}</button>
 				</form>
 				<p class="gift-dialog__login">
 					{t(lang, "Уже есть аккаунт?")} <a href={localize(lang, "/login")} data-gift-login>{t(lang, "Войти")}</a>
@@ -37,8 +61,9 @@ const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00")
 			</div>
 
 			<div data-gift-done hidden>
-				<p class="gift-dialog__text">{t(lang, "Готово! Ваша книга ждёт вас.")}</p>
+				<p class="gift-dialog__text">{t(lang, "Книга ваша — приятного праздничного стола!")}</p>
 				<a class="btn gift-dialog__btn" href={BOOK_URL} target="_blank" rel="noopener" data-gift-book>{t(lang, "Открыть книгу")}</a>
+				<p class="gift-dialog__note">{t(lang, "PDF, 7 МБ")}</p>
 			</div>
 		</div>
 	</dialog>
@@ -70,7 +95,7 @@ const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00")
 		document.querySelector("[data-gift-open]")?.addEventListener("click", open);
 		dialog.querySelector("[data-gift-book]")!.addEventListener("click", () => track("event", "gift_book_download", { file_name: "novogodniy-stol-2027.pdf" }));
 		dialog.querySelector("[data-gift-close]")!.addEventListener("click", () => dialog.close());
-		// A click on the backdrop lands on the <dialog> itself, not on its body.
+		// A click on the backdrop lands on the <dialog> itself, not on its content.
 		dialog.addEventListener("click", (event) => {
 			if (event.target === dialog) dialog.close();
 		});
@@ -103,14 +128,16 @@ const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00")
 <style lang="less">
 @import "../../styles/media.less";
 
+// The dark of the book cover, so the banner reads as the book itself.
+@ink: #17120f;
+
 .gift-banner {
-	background: var(--color-red);
+	background: radial-gradient(120% 220% at 0% 50%, rgba(235, 91, 96, .3), transparent 55%), @ink;
 	color: var(--color-white);
 	&__btn {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: 10px;
+		gap: 12px;
 		width: 100%;
 		padding-top: 8px;
 		padding-bottom: 8px;
@@ -118,67 +145,251 @@ const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00")
 		background: none;
 		color: inherit;
 		font: inherit;
-		font-size: 14px;
-		line-height: 18px;
-		text-align: center;
+		text-align: left;
 		cursor: pointer;
-		@media @mobile {
-			font-size: 13px;
+		@media @tablet {
+			justify-content: center;
+			gap: 16px;
 		}
 	}
-	&__icon {
-		font-size: 18px;
+	&__cover {
+		flex-shrink: 0;
+		width: 30px;
+		height: auto;
+		border-radius: 3px;
+		box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+		transform: rotate(-6deg);
+		transition: transform .3s var(--ease);
+	}
+	// The narrowest phones keep the words: the cover and the arrow go.
+	@media (max-width: 374px) {
+		&__cover,
+		&__arrow {
+			display: none;
+		}
+	}
+	&__btn:hover &__cover {
+		transform: rotate(0) scale(1.08);
+	}
+	&__label {
+		display: none;
+		padding: 3px 9px;
+		border: 1px solid rgba(255, 255, 255, .3);
+		border-radius: var(--border-radius-1000);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 14px;
+		letter-spacing: .08em;
+		text-transform: uppercase;
+		@media @tablet {
+			display: block;
+		}
+	}
+	&__text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		@media @tablet {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 8px;
+		}
+	}
+	&__title {
+		font-size: 13px;
+		font-weight: 700;
+		line-height: 17px;
+		@media @tablet {
+			font-size: 14px;
+			line-height: 18px;
+		}
+	}
+	&__sub {
+		color: rgba(255, 255, 255, .65);
+		font-size: 12px;
+		line-height: 16px;
+		@media @tablet {
+			font-size: 14px;
+			line-height: 18px;
+		}
+		// Phones get one short line, so the banner stays two lines high.
+		&--full {
+			display: none;
+			@media @tablet {
+				display: inline;
+			}
+		}
+		&--short {
+			@media @tablet {
+				display: none;
+			}
+		}
 	}
 	&__cta {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		flex-shrink: 0;
-		padding: 3px 12px;
+		margin-left: auto;
+		padding: 7px 12px;
+		@media @tablet {
+			padding: 7px 14px;
+		}
 		border-radius: var(--border-radius-1000);
-		background: var(--color-white);
-		color: var(--color-red);
+		background: var(--color-red);
+		font-size: 13px;
 		font-weight: 700;
+		line-height: 16px;
+		transition: background .2s;
+		@media @tablet {
+			margin-left: 8px;
+		}
+	}
+	&__arrow {
+		transition: transform .2s var(--ease);
 	}
 	&__btn:hover &__cta {
-		background: var(--color-yellow);
+		background: #f06e72;
+	}
+	&__btn:hover &__arrow {
+		transform: translateX(3px);
 	}
 }
 
 .gift-dialog {
-	// The reset zeroes margins; auto centres the modal again.
-	margin: auto;
-	width: calc(100% - 32px);
-	max-width: 440px;
+	// Phones: a sheet from the bottom edge, in reach of the thumb.
+	width: 100%;
+	max-width: none;
+	max-height: calc(100dvh - 24px);
+	margin: auto 0 0;
 	padding: 0;
+	overflow: auto;
 	border: 0;
-	border-radius: var(--border-radius-25);
-	&::backdrop {
-		background: rgba(29, 27, 32, .5);
+	border-radius: 24px 24px 0 0;
+	background: var(--color-white);
+	overscroll-behavior: contain;
+	@media @tablet {
+		// The reset zeroes margins; auto centres the modal again.
+		margin: auto;
+		width: calc(100% - 48px);
+		max-width: 780px;
+		max-height: calc(100dvh - 48px);
+		border-radius: var(--border-radius-25);
 	}
-	&__body {
-		position: relative;
-		padding: 32px 25px 25px;
+	&[open] {
+		display: flex;
+		flex-direction: column;
+		animation: gift-dialog-in .35s var(--ease);
+		@media @tablet {
+			flex-direction: row;
+		}
+	}
+	&::backdrop {
+		background: rgba(23, 18, 15, .6);
+		backdrop-filter: blur(4px);
 	}
 	&__close {
 		position: absolute;
-		top: 10px;
-		right: 14px;
+		top: 12px;
+		right: 12px;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
 		border: 0;
-		background: none;
-		font-size: 28px;
-		line-height: 1;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, .9);
+		box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+		color: var(--color-black);
 		cursor: pointer;
+		transition: background .2s;
+		&:hover {
+			background: var(--color-yellow);
+		}
+	}
+	// The whole cover, shown as a book on the cover's own dark.
+	&__media {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		padding: 20px;
+		overflow: hidden;
+		background: radial-gradient(80% 70% at 50% 45%, rgba(235, 91, 96, .35), transparent 70%), @ink;
+		@media @tablet {
+			width: 300px;
+			padding: 40px 32px;
+		}
+	}
+	&__cover {
+		display: block;
+		width: 96px;
+		height: auto;
+		border-radius: 6px;
+		box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+		transform: rotate(-4deg);
+		@media @tablet {
+			width: 210px;
+		}
+	}
+	&__content {
+		flex: 1;
+		padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+		@media @tablet {
+			padding: 40px 36px 32px;
+		}
+	}
+	&__eyebrow {
+		margin-bottom: 6px;
+		color: var(--color-red);
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: .08em;
+		text-transform: uppercase;
 	}
 	&__title {
-		margin-bottom: 10px;
-		padding-right: 24px;
-		font-size: 20px;
-		font-weight: 700;
+		margin-bottom: 14px;
+		font-size: 26px;
+		font-weight: 800;
+		line-height: 1.15;
+		@media @tablet {
+			padding-right: 32px;
+			font-size: 30px;
+		}
+	}
+	&__features {
+		margin-bottom: 20px;
+		padding: 0;
+		list-style: none;
+		li {
+			position: relative;
+			padding-left: 22px;
+			font-size: 14px;
+			line-height: 24px;
+			// A check mark drawn with borders: no icon file to load.
+			&::before {
+				content: "";
+				position: absolute;
+				top: 7px;
+				left: 3px;
+				width: 9px;
+				height: 5px;
+				border-bottom: 2px solid var(--color-red);
+				border-left: 2px solid var(--color-red);
+				transform: rotate(-45deg);
+			}
+		}
 	}
 	&__text {
-		margin-bottom: 18px;
+		margin-bottom: 16px;
+		color: var(--color-grey-dark);
+		font-size: 14px;
 	}
 	&__btn {
 		width: 100%;
-		margin-top: 8px;
+		margin-top: 4px;
 		text-align: center;
 	}
 	&__login {
@@ -187,7 +398,27 @@ const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00")
 		text-align: center;
 		a {
 			color: var(--color-red);
+			font-weight: 700;
 		}
+	}
+	&__note {
+		margin-top: 8px;
+		color: var(--color-grey);
+		font-size: 12px;
+		text-align: center;
+	}
+}
+
+@keyframes gift-dialog-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gift-dialog[open] {
+		animation: none;
 	}
 }
 </style>

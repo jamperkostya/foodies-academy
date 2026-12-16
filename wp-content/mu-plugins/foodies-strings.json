@@ -1505,10 +1505,6 @@
 		"en": "Czech Republic"
 	},
 	{
-		"ru": "Мы подготовили бесплатный подарок — книгу рецептов для новогоднего стола",
-		"en": "We've prepared a free gift: a recipe book for your New Year's table"
-	},
-	{
 		"ru": "Получить",
 		"en": "Get it"
 	},
@@ -1517,23 +1513,59 @@
 		"en": "Close"
 	},
 	{
-		"ru": "Книга рецептов для новогоднего стола",
-		"en": "Recipe book for the New Year's table"
-	},
-	{
-		"ru": "Зарегистрируйтесь на Foodies Academy — и книга откроется сразу.",
-		"en": "Sign up for Foodies Academy and the book opens right away."
-	},
-	{
-		"ru": "Зарегистрироваться и получить книгу",
-		"en": "Sign up and get the book"
-	},
-	{
-		"ru": "Готово! Ваша книга ждёт вас.",
-		"en": "Done! Your book is ready."
-	},
-	{
 		"ru": "Открыть книгу",
 		"en": "Open the book"
+	},
+	{
+		"ru": "Новогодний стол 2027",
+		"en": "New Year's Table 2027"
+	},
+	{
+		"ru": "Подарок",
+		"en": "Gift"
+	},
+	{
+		"ru": "22 рецепта в PDF бесплатно за регистрацию",
+		"en": "22 recipes in a free PDF when you sign up"
+	},
+	{
+		"ru": "Обложка книги «{title}»",
+		"en": "Cover of the book “{title}”"
+	},
+	{
+		"ru": "Подарок от Foodies Academy",
+		"en": "A gift from Foodies Academy"
+	},
+	{
+		"ru": "22 рецепта с фото",
+		"en": "22 recipes with photos"
+	},
+	{
+		"ru": "Салаты, закуски, горячее и торты",
+		"en": "Salads, starters, mains and cakes"
+	},
+	{
+		"ru": "План: что приготовить заранее",
+		"en": "A plan of what to cook ahead"
+	},
+	{
+		"ru": "Зарегистрируйтесь — и книга откроется сразу.",
+		"en": "Sign up and the book opens right away."
+	},
+	{
+		"ru": "Получить книгу",
+		"en": "Get the book"
+	},
+	{
+		"ru": "Книга ваша — приятного праздничного стола!",
+		"en": "The book is yours — enjoy your holiday table!"
+	},
+	{
+		"ru": "PDF, 7 МБ",
+		"en": "PDF, 7 MB"
+	},
+	{
+		"ru": "22 рецепта в подарок",
+		"en": "22 recipes as a gift"
 	}
 ]
