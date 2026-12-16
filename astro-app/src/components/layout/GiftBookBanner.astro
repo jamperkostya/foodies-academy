@@ -1,0 +1,193 @@
+---
+import FormField from "../account/FormField.astro";
+import { langOf, localize, t } from "../../i18n";
+const lang = langOf(Astro.url);
+
+// The New Year recipe book, a gift for signing up. The file lives in the WordPress uploads
+// (wp-content/uploads/books), which foodies.academy serves at the old addresses.
+const BOOK_URL = "https://foodies.academy/wp-content/uploads/books/novogodniy-stol-2027.pdf";
+// The book is in Russian; the nightly build drops the banner once the holidays are over.
+const show = lang === "ru" && new Date() < new Date("2027-02-01T00:00:00+03:00");
+---
+{show && (
+	<div class="gift-banner no-print">
+		<button type="button" class="gift-banner__btn container" data-gift-open>
+			<span class="gift-banner__icon" aria-hidden="true">🎁</span>
+			<span class="gift-banner__text">{t(lang, "Мы подготовили бесплатный подарок — книгу рецептов для новогоднего стола")}</span>
+			<span class="gift-banner__cta">{t(lang, "Получить")}</span>
+		</button>
+	</div>
+
+	<dialog class="gift-dialog" aria-labelledby="gift-dialog-title" data-gift-dialog>
+		<div class="gift-dialog__body">
+			<button type="button" class="gift-dialog__close" aria-label={t(lang, "Закрыть")} data-gift-close>×</button>
+			<h2 class="gift-dialog__title" id="gift-dialog-title">{t(lang, "Книга рецептов для новогоднего стола")}</h2>
+
+			<div data-gift-signup>
+				<p class="gift-dialog__text">{t(lang, "Зарегистрируйтесь на Foodies Academy — и книга откроется сразу.")}</p>
+				<form class="gift-dialog__form" novalidate data-gift-form>
+					<FormField idPrefix="gift" name="name" label={t(lang, "Имя")} autocomplete="name" required minlength={2} />
+					<FormField idPrefix="gift" name="email" label="E-mail" type="email" autocomplete="email" required />
+					<FormField idPrefix="gift" name="password" label={t(lang, "Пароль")} type="password" autocomplete="new-password" required minlength={8} hint={t(lang, "Не короче 8 символов")} />
+					<button type="submit" class="btn gift-dialog__btn">{t(lang, "Зарегистрироваться и получить книгу")}</button>
+				</form>
+				<p class="gift-dialog__login">
+					{t(lang, "Уже есть аккаунт?")} <a href={localize(lang, "/login")} data-gift-login>{t(lang, "Войти")}</a>
+				</p>
+			</div>
+
+			<div data-gift-done hidden>
+				<p class="gift-dialog__text">{t(lang, "Готово! Ваша книга ждёт вас.")}</p>
+				<a class="btn gift-dialog__btn" href={BOOK_URL} target="_blank" rel="noopener" data-gift-book>{t(lang, "Открыть книгу")}</a>
+			</div>
+		</div>
+	</dialog>
+)}
+
+<script>
+	import { api, isLoggedIn, renderAccountLinks, startSession, type User } from "../../scripts/account";
+	import { clearErrors, formValues, showError } from "../../scripts/accountForm";
+
+	// A GA4 event, if the counters are loaded (SiteCounters: only on foodies.academy and, in the EU,
+	// after consent). gtag.js reads the queue's entries as Arguments objects, as gtag() pushes them.
+	function track(..._: unknown[]) {
+		const queue = (window as { dataLayer?: unknown[] }).dataLayer;
+		queue?.push(arguments);
+	}
+
+	const dialog = document.querySelector<HTMLDialogElement>("[data-gift-dialog]");
+	if (dialog) {
+		const form = dialog.querySelector<HTMLFormElement>("[data-gift-form]")!;
+		const showBook = () => {
+			dialog.querySelector<HTMLElement>("[data-gift-signup]")!.hidden = true;
+			dialog.querySelector<HTMLElement>("[data-gift-done]")!.hidden = false;
+		};
+		const open = () => {
+			if (isLoggedIn()) showBook();
+			dialog.showModal();
+		};
+
+		document.querySelector("[data-gift-open]")?.addEventListener("click", open);
+		dialog.querySelector("[data-gift-book]")!.addEventListener("click", () => track("event", "gift_book_download", { file_name: "novogodniy-stol-2027.pdf" }));
+		dialog.querySelector("[data-gift-close]")!.addEventListener("click", () => dialog.close());
+		// A click on the backdrop lands on the <dialog> itself, not on its body.
+		dialog.addEventListener("click", (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+
+		// Members log in and come back here with #gift-book, which opens the dialog with the book.
+		const login = dialog.querySelector<HTMLAnchorElement>("[data-gift-login]")!;
+		login.href = `${login.getAttribute("href")}?next=${encodeURIComponent(`${location.pathname}#gift-book`)}`;
+		if (location.hash === "#gift-book") open();
+
+		form.addEventListener("submit", async (event) => {
+			event.preventDefault();
+			clearErrors(form);
+			const button = form.querySelector<HTMLButtonElement>("[type=submit]")!;
+			button.disabled = true;
+			try {
+				const { token } = await api<{ token: string; user: User }>("/auth/register", { method: "POST", body: formValues(form) });
+				startSession(token);
+				renderAccountLinks();
+				track("event", "sign_up", { method: "gift_book" });
+				showBook();
+			} catch (error) {
+				showError(form, error);
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+</script>
+
+<style lang="less">
+@import "../../styles/media.less";
+
+.gift-banner {
+	background: var(--color-red);
+	color: var(--color-white);
+	&__btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		width: 100%;
+		padding-top: 8px;
+		padding-bottom: 8px;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 14px;
+		line-height: 18px;
+		text-align: center;
+		cursor: pointer;
+		@media @mobile {
+			font-size: 13px;
+		}
+	}
+	&__icon {
+		font-size: 18px;
+	}
+	&__cta {
+		flex-shrink: 0;
+		padding: 3px 12px;
+		border-radius: var(--border-radius-1000);
+		background: var(--color-white);
+		color: var(--color-red);
+		font-weight: 700;
+	}
+	&__btn:hover &__cta {
+		background: var(--color-yellow);
+	}
+}
+
+.gift-dialog {
+	// The reset zeroes margins; auto centres the modal again.
+	margin: auto;
+	width: calc(100% - 32px);
+	max-width: 440px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--border-radius-25);
+	&::backdrop {
+		background: rgba(29, 27, 32, .5);
+	}
+	&__body {
+		position: relative;
+		padding: 32px 25px 25px;
+	}
+	&__close {
+		position: absolute;
+		top: 10px;
+		right: 14px;
+		border: 0;
+		background: none;
+		font-size: 28px;
+		line-height: 1;
+		cursor: pointer;
+	}
+	&__title {
+		margin-bottom: 10px;
+		padding-right: 24px;
+		font-size: 20px;
+		font-weight: 700;
+	}
+	&__text {
+		margin-bottom: 18px;
+	}
+	&__btn {
+		width: 100%;
+		margin-top: 8px;
+		text-align: center;
+	}
+	&__login {
+		margin-top: 14px;
+		font-size: 14px;
+		text-align: center;
+		a {
+			color: var(--color-red);
+		}
+	}
+}
+</style>
