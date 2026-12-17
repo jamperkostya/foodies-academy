@@ -28,7 +28,7 @@ class Collections
             'months' => [11, 12, 1], // first in the list, and so on the home page
             'recipes' => [
                 27967, 999, 17535, 27521, 12706, // salads: herring under a fur coat (the card's cover), Olivier, Caesar, shrimp cocktail, beet and herring
-                996, 5045, 20908, 27938, 159, 14968, 21181, 3854, 1594, 13701, // starters: aspics, forshmak, herring, tartare, shrimp, cold meats, pâté, vitello tonnato
+                996, 5045, 30394, 20908, 27938, 23342, 159, 14968, 21181, 3854, 1594, 13701, // starters: aspics (incl. borscht aspic), forshmak, herring, mock caviar, tartare, shrimp, cold meats, pâté, vitello tonnato
                 1134, 882, 21273, 767, 12333, 2944, // mains: ducks, turkeys, pork knuckle, salmon
                 12365, 5430, 13339, // cakes: Black Forest, Dobos, Santiago
             ],
