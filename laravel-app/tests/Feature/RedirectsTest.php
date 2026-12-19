@@ -44,4 +44,28 @@ class RedirectsTest extends SiteTestCase
             ['from' => 'recipe/pasta', 'to' => '/recipe/pasta-2'],
         ], $slugs);
     }
+
+    public function test_merged_ingredients_lead_to_the_one_that_stayed(): void
+    {
+        $recipe = $this->recipe('salat');
+        $translation = $this->recipe('salad');
+        $this->translate($recipe, $translation);
+        $oil = $this->term('ingredient', 'maslo-olivkovoe', 'Масло оливковое', [$recipe]);
+        $this->translateTerm($oil, $this->term('ingredient', 'olive-oil', 'Olive oil'));
+        $this->term('ingredient', 'sol', 'Соль', [$recipe]);
+        $unused = $this->term('ingredient', 'muka', 'Мука');
+        foreach ([
+            [$oil, 'foodies_old_slug', 'olivkovoe-maslo'],
+            [$oil, 'foodies_old_slug', 'sol'], // taken by a live page since
+            [$oil, 'foodies_old_slug_en', 'olive-oil-2'],
+            [$unused, 'foodies_old_slug', 'muka-1'], // no page to lead to
+        ] as [$term, $key, $slug]) {
+            $this->site()->table('termmeta')->insert(['term_id' => $term, 'meta_key' => $key, 'meta_value' => $slug]);
+        }
+
+        $this->assertEquals([
+            ['from' => 'ingredient/olivkovoe-maslo', 'to' => '/ingredient/maslo-olivkovoe'],
+            ['from' => 'en/ingredient/olive-oil-2', 'to' => '/en/ingredient/olive-oil'],
+        ], $this->getJson('/api/redirects')->assertOk()->json('data.slugs'));
+    }
 }

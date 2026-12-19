@@ -2,13 +2,15 @@
 
 namespace App\Services;
 
+use App\Support\Lang;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Addresses of the old WordPress site that search engines still know, for the site's .htaccess:
- * shortlinks /?p=ID and recipe slugs changed in the admin (WordPress keeps them in _wp_old_slug).
+ * shortlinks /?p=ID, recipe slugs changed in the admin (WordPress keeps them in _wp_old_slug) and
+ * merged ingredients (wp foodies merge-ingredients keeps theirs in foodies_old_slug).
  */
 class Redirects
 {
@@ -43,9 +45,31 @@ class Redirects
         $english = $this->db->table('posts')->where('post_type', 'recipe')->where('post_status', 'publish')
             ->whereIn('ID', $translations->translatedIds())->pluck('ID')
             ->mapWithKeys(fn ($id) => [(int) $id => $translations->slugs((int) $id)['en'] ?? null])->filter();
-        $slugs = $slugs->concat($this->oldSlugs($english, '/en/recipe/'))->values();
+        $slugs = $slugs->concat($this->oldSlugs($english, '/en/recipe/'))
+            ->concat($this->mergedIngredients(Lang::DEFAULT, 'foodies_old_slug', '/ingredient/'))
+            ->concat($this->mergedIngredients('en', 'foodies_old_slug_en', '/en/ingredient/'))
+            ->values();
 
         return ['ids' => $ids->values()->all(), 'slugs' => $slugs->all()];
+    }
+
+    /** {from, to} of the addresses of merged ingredients at $path, kept in the term meta $key of the one that stayed. */
+    private function mergedIngredients(string $lang, string $key, string $path): Collection
+    {
+        $current = Lang::current();
+        Lang::set($lang);
+        try {
+            $slugs = collect(app(Ingredients::class)->slugs());
+        } finally {
+            Lang::set($current);
+        }
+        $live = $slugs->flip();
+
+        return $this->db->table('termmeta')->where('meta_key', $key)->orderBy('meta_id')->get(['term_id', 'meta_value'])
+            ->filter(fn ($row) => $slugs->has($row->term_id) && ! $live->has($row->meta_value))
+            ->unique('meta_value')
+            ->map(fn ($row) => ['from' => ltrim($path, '/').$row->meta_value, 'to' => $path.$slugs[$row->term_id]])
+            ->values();
     }
 
     /** {from, to} of the old slugs of the recipes ($recipes: id => slug now) at $path. */
