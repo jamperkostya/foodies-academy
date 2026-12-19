@@ -711,7 +711,10 @@ class Recipes
             ->all();
     }
 
-    /** Recipes marked as "top" in WordPress, newest first. */
+    /**
+     * Recipes marked as "top" in WordPress (the home page slider), the last marked first: an old
+     * recipe must get into the slider too when more of them are marked than it shows.
+     */
     public function getFeaturedRecipes(int $limit = 10): array
     {
         $posts = $this->db->table('posts as p')
@@ -723,7 +726,7 @@ class Recipes
             ->where('p.post_type', 'recipe')
             ->where('p.post_status', 'publish')
             ->tap(fn ($q) => $this->translations->scope($q))
-            ->orderByDesc('p.post_date')
+            ->orderByDesc('type.meta_id') // a new row is added each time the box is ticked
             ->limit($limit)
             ->get(['p.*']);
 
