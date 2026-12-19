@@ -75,6 +75,17 @@ class Ingredients
             ->all();
     }
 
+    /** Addresses of the ingredient pages of the current language: Russian term id => slug. */
+    public function slugs(): array
+    {
+        if (Lang::isDefault()) {
+            return $this->counted()->pluck('slug', 'term_id')->all();
+        }
+
+        return collect($this->groups())->flatMap(fn ($group) => array_map(fn ($id) => ['id' => $id, 'slug' => $group['slug']], $group['termIds']))
+            ->pluck('slug', 'id')->all();
+    }
+
     private function indexed(int $count, bool $ownText): bool
     {
         return $count >= self::INDEXED_FROM || $ownText;
