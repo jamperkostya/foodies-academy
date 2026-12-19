@@ -18,6 +18,9 @@ class SimilarRecipes
     /** Other names of a product: its key => the key it is compared by. */
     private const SYNONYMS = ['селедк' => 'сельд'];
 
+    /** The part of a plant comes before its name: "Корень имбиря" is ginger, not celery root. */
+    private const PARTS = ['корень', 'листья', 'лист', 'семена'];
+
     public function __construct(private Translations $translations) {}
 
     /** Ids of the most similar published recipes, closest first; newest first when equal. */
@@ -68,7 +71,7 @@ class SimilarRecipes
     {
         $name = str_replace('ё', 'е', mb_strtolower(html_entity_decode($name, ENT_QUOTES | ENT_HTML5)));
         $words = preg_split('/[^\p{L}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
-        $word = collect($words)->first(fn ($word) => mb_strlen($word) > 2 && ! preg_match('/(ый|ий|ой|ая|яя|ое|ее|ые|ие)$/u', $word)) ?? $words[0] ?? $name;
+        $word = collect($words)->first(fn ($word) => mb_strlen($word) > 2 && ! in_array($word, self::PARTS, true) && ! preg_match('/(ый|ий|ой|ая|яя|ое|ее|ые|ие)$/u', $word)) ?? $words[0] ?? $name;
         $key = preg_replace('/[аеиоуыэюяьй]+$/u', '', $word) ?: $word;
 
         return self::SYNONYMS[$key] ?? $key;

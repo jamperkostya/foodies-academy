@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\SimilarRecipes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\SiteTestCase;
@@ -257,6 +258,14 @@ class RecipesApiTest extends SiteTestCase
         $this->meta($id, '_yoast_wpseo_primary_course', (string) $salads);
         Cache::flush();
         $this->assertSame(['salats', 'snacks'], $slugs());
+    }
+
+    public function test_a_part_of_a_plant_is_not_the_product(): void
+    {
+        $this->assertSame('имбир', SimilarRecipes::product('Корень имбиря'));
+        $this->assertSame(SimilarRecipes::product('Мята сушеная'), SimilarRecipes::product('Листья мяты'));
+        $this->assertNotSame(SimilarRecipes::product('Корень сельдерея'), SimilarRecipes::product('Корень имбиря'));
+        $this->assertSame('лавров', SimilarRecipes::product('Лавровый лист'));
     }
 
     public function test_recipe_without_ingredients_has_no_similar_ones(): void
