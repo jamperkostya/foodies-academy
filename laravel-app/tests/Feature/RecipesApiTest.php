@@ -33,6 +33,21 @@ class RecipesApiTest extends SiteTestCase
             ->assertJsonPath('data.categoryLinks.country.0', ['name' => 'Украина', 'slug' => 'ukraina']);
     }
 
+    public function test_the_home_slider_shows_published_top_recipes_the_last_marked_first(): void
+    {
+        $top = serialize(['top']);
+        $this->recipe('new', ['post_date' => '2026-03-01 10:00:00'], ['type' => $top]);
+        $this->recipe('plain');
+        $this->recipe('draft', ['post_status' => 'draft'], ['type' => $top]);
+        $this->recipe('old', ['post_date' => '2018-03-01 10:00:00'], ['type' => $top]);
+
+        $recipes = $this->getJson('/api/recipes/featured')->assertOk()->json('data');
+        $this->assertSame(['old', 'new'], array_column($recipes, 'slug'));
+        $this->assertSame([true, true], array_column($recipes, 'isTop'));
+        // More marked than shown: the recipe marked last is still there.
+        $this->getJson('/api/recipes/featured?limit=1')->assertJsonPath('data.0.slug', 'old');
+    }
+
     public function test_last_change_and_focus_keyword_for_the_structured_data(): void
     {
         $this->recipe('borscht', ['post_modified_gmt' => '2026-03-01 10:00:00'], ['_yoast_wpseo_focuskw' => ' борщ с пампушками ']);

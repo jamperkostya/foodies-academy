@@ -10,6 +10,8 @@
  *                it in the origin story block, nothing when it is empty.
  *              - "Калорийность и сложность": post meta "calorific_value" (kcal per serving) and
  *                "complexity" (ACF's keys).
+ *              - "Топ-рецепт": a checkbox that puts the recipe in the home page slider. Post meta
+ *                "type", serialized ["top"] (ACF's checkbox format).
  */
 
 if (!defined('ABSPATH')) {
@@ -20,6 +22,7 @@ const FOODIES_GALLERY_KEY = 'gallery';
 const FOODIES_HISTORY_KEY = 'history';
 const FOODIES_CALORIES_KEY = 'calorific_value';
 const FOODIES_COMPLEXITY_KEY = 'complexity';
+const FOODIES_TYPE_KEY = 'type';
 // Laravel translates these values (Recipes::COMPLEXITY): a new one needs its English name there.
 const FOODIES_COMPLEXITY = ['Очень легко', 'Легко', 'Средне', 'Сложно'];
 // The same text saved by Carbon Fields. Laravel reads it first, so it is dropped when the box saves.
@@ -33,7 +36,22 @@ function foodies_gallery_ids(int $post_id): array
 	return is_array($ids) ? array_values(array_filter(array_map('intval', $ids))) : [];
 }
 
+/** The recipe's marks: ["top"], [] when there are none. */
+function foodies_recipe_types(int $post_id): array
+{
+	return array_values(array_filter((array) get_post_meta($post_id, FOODIES_TYPE_KEY, true)));
+}
+
 add_action('add_meta_boxes_recipe', function (WP_Post $post) {
+	add_meta_box('foodies-top', 'Топ-рецепт', function (WP_Post $post) {
+		wp_nonce_field('foodies_top', 'foodies_top_nonce');
+		printf(
+			'<p><label><input type="checkbox" name="foodies_top" value="1"%s> Показывать в слайдере на главной</label></p>',
+			checked(in_array('top', foodies_recipe_types($post->ID), true), true, false)
+		);
+		echo '<p class="description">В слайдере 10 рецептов, отмеченные последними — первыми. Английская версия берёт отметку русского рецепта.</p>';
+	}, 'recipe', 'side', 'high');
+
 	add_meta_box('foodies-gallery', 'Галерея фото', function (WP_Post $post) {
 		wp_nonce_field('foodies_gallery', 'foodies_gallery_nonce');
 		$ids = foodies_gallery_ids($post->ID);
@@ -170,5 +188,26 @@ add_action('save_post_recipe', function (int $post_id) {
 	];
 	foreach ($values as $key => $value) {
 		$value === '' ? delete_post_meta($post_id, $key) : update_post_meta($post_id, $key, $value);
+	}
+});
+
+add_action('save_post_recipe', function (int $post_id) {
+	if (!isset($_POST['foodies_top_nonce'])
+		|| !wp_verify_nonce($_POST['foodies_top_nonce'], 'foodies_top')
+		|| (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+		|| wp_is_post_revision($post_id)
+		|| !current_user_can('edit_post', $post_id)) {
+		return;
+	}
+	$types = foodies_recipe_types($post_id);
+	$top = !empty($_POST['foodies_top']);
+	if ($top === in_array('top', $types, true)) {
+		return;
+	}
+	// Deleted and added, not updated: the slider is sorted by the row's ID, the last marked first.
+	delete_post_meta($post_id, FOODIES_TYPE_KEY);
+	$types = $top ? [...$types, 'top'] : array_values(array_diff($types, ['top']));
+	if ($types) {
+		add_post_meta($post_id, FOODIES_TYPE_KEY, $types, true);
 	}
 });
