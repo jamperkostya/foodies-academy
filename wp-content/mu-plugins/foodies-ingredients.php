@@ -13,7 +13,8 @@ if (!defined('ABSPATH') || !defined('WP_CLI') || !WP_CLI) {
  * The term with the most recipes stays (its address and translation with it) and is named "to";
  * the recipes of the others move to it, in their ingredient lists too: WP Ultimate Recipe makes
  * terms from the names there, so a merged one would come back on the next save. "en" renames the
- * English term. The old addresses are kept in term meta for the site's 301s (Laravel, Redirects).
+ * English term; "notes" keeps what a name said of the cut or form ("Чеснок измельченный") as the
+ * note of its rows. The old addresses are kept in term meta for the site's 301s (Laravel, Redirects).
  * Names that aren't there are skipped: safe to re-run.
  *
  * Deletes all revisions of recipes: restoring one would bring the merged names back.
@@ -35,11 +36,15 @@ WP_CLI::add_command('foodies merge-ingredients', function (array $args, array $a
 		$terms[foodies_ingredient_name($term->name)][] = $term;
 	}
 
+	$plan = [];
+	$notes = []; // name in a recipe => [language => note]
+	$old_names = []; // term id => its name before the merge
 	$ids = []; // merged term id => the one that stays
 	$names = []; // name in a recipe => its new name
 	$removed = 0;
 	foreach ($merges as $merge) {
 		$to = $merge['to'];
+		$notes += $merge['notes'] ?? [];
 		$group = [];
 		foreach (array_unique([$to, ...$merge['from']]) as $name) {
 			array_push($group, ...($terms[$name] ?? []));
@@ -58,6 +63,7 @@ WP_CLI::add_command('foodies merge-ingredients', function (array $args, array $a
 		$keep = array_shift($group);
 		foreach ([$keep, ...$group] as $term) {
 			$ids[$term->term_id] = $keep->term_id;
+			$old_names[$term->term_id] = foodies_ingredient_name($term->name);
 		}
 		if (!$group && foodies_ingredient_name($keep->name) === $to) {
 			continue;
@@ -69,12 +75,19 @@ WP_CLI::add_command('foodies merge-ingredients', function (array $args, array $a
 			implode(' + ', array_map(fn ($t) => "{$t->name} ({$counts[$t->term_id]})", [$keep, ...$group]))
 		));
 		$removed += count($group);
-		if (!$dry) {
-			foodies_merge_ingredient_terms($keep, $group, $to, $merge['en'] ?? null);
-		}
+		$plan[] = [$keep, $group, $to, $merge['en'] ?? null];
 	}
 
-	$recipes = foodies_merge_ingredient_rows($ids, $names, $dry);
+	// Recipes first: once a term is gone, a re-run after a break couldn't tell where its rows go.
+	WP_CLI::log('Recipes…');
+	$recipes = foodies_merge_ingredient_rows($ids, $names, $notes, $old_names, $dry);
+	if (!$dry) {
+		WP_CLI::log('Terms…');
+		foreach ($plan as $step) {
+			foodies_merge_ingredient_terms(...$step);
+		}
+	}
+	WP_CLI::log('Revisions…');
 	$revisions = foodies_delete_recipe_revisions($dry);
 	WP_CLI::success(($dry ? 'Dry run: ' : '') . "$removed ingredients merged, $recipes recipes changed, $revisions revisions deleted.");
 });
@@ -150,7 +163,7 @@ function foodies_merge_ingredient_terms(WP_Term $keep, array $others, string $na
  * Points the ingredient lists of all recipes (drafts and translations too) at the terms that
  * stay; returns how many recipes changed. The posts' modified dates stay: their text is the same.
  */
-function foodies_merge_ingredient_rows(array $ids, array $names, bool $dry): int
+function foodies_merge_ingredient_rows(array $ids, array $names, array $notes, array $old_names, bool $dry): int
 {
 	$changed = 0;
 	foreach (get_posts(['post_type' => 'recipe', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'lang' => '']) as $id) {
@@ -158,6 +171,7 @@ function foodies_merge_ingredient_rows(array $ids, array $names, bool $dry): int
 		if (!is_array($rows)) {
 			continue;
 		}
+		$lang = pll_get_post_language($id) ?: 'ru';
 		$new = $rows;
 		foreach ($rows as $k => $row) {
 			if (!is_array($row)) {
@@ -170,6 +184,14 @@ function foodies_merge_ingredient_rows(array $ids, array $names, bool $dry): int
 			$name = foodies_ingredient_name((string) ($row['ingredient'] ?? ''));
 			if (isset($names[$name]) && $names[$name] !== $name) {
 				$new[$k]['ingredient'] = $names[$name];
+			}
+			// A translation's row has a translated name: what it was is known from its term.
+			$note = $notes[$lang === 'ru' ? $name : ($old_names[$term] ?? '')][$lang] ?? '';
+			$old_note = trim((string) ($row['notes'] ?? ''));
+			// "Измельченная, мелко нарезанная" says it twice.
+			$cut = '/нарез|рубл|измельч|т[её]рт|chopped|minced|grated/iu';
+			if ($note !== '' && mb_stripos($old_note, $note) === false && !(preg_match($cut, $note) && preg_match($cut, $old_note))) {
+				$new[$k]['notes'] = $old_note === '' ? $note : "$note, $old_note";
 			}
 		}
 		if ($new === $rows) {
@@ -199,8 +221,11 @@ function foodies_delete_recipe_revisions(bool $dry): int
 	global $wpdb;
 	$ids = $wpdb->get_col("SELECT r.ID FROM $wpdb->posts r JOIN $wpdb->posts p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.post_type = 'recipe'");
 	if (!$dry) {
-		foreach ($ids as $id) {
+		foreach ($ids as $n => $id) {
 			wp_delete_post_revision((int) $id);
+			if (($n + 1) % 500 === 0) {
+				WP_CLI::log('  ' . ($n + 1) . ' / ' . count($ids));
+			}
 		}
 	}
 
