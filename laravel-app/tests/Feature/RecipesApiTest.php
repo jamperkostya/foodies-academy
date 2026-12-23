@@ -63,6 +63,19 @@ class RecipesApiTest extends SiteTestCase
             ->assertJsonPath('data.focusKeyword', '');
     }
 
+    public function test_video_upload_date_is_the_youtube_one(): void
+    {
+        $this->recipe('borscht', ['post_modified_gmt' => '2026-03-01 10:00:00'], ['recipe_video_embed' => 'https://www.youtube.com/watch?v=H89sF9Kdw_4']);
+        $this->makePost('video', 'borscht-video', [], ['youtube_id' => 'H89sF9Kdw_4', 'youtube_published_at' => '2022-04-01T06:00:00+00:00']);
+        $this->recipe('unsynced', [], ['recipe_video_embed' => 'https://www.youtube.com/watch?v=zzzzzzzzzzz']);
+        $this->recipe('plain');
+
+        $this->getJson('/api/recipes/borscht')->assertJsonPath('data.videoUploadedAt', '2022-04-01T06:00:00+00:00');
+        // A video that isn't on the channel, and a recipe without one.
+        $this->getJson('/api/recipes/unsynced')->assertJsonPath('data.videoUploadedAt', null);
+        $this->getJson('/api/recipes/plain')->assertJsonPath('data.videoUploadedAt', null);
+    }
+
     public function test_sitemap_lists_every_recipe_with_its_photos_in_full_size(): void
     {
         $photo = fn (string $file) => tap($this->makePost('attachment', $file), fn ($id) => $this->meta($id, '_wp_attachment_metadata', serialize([

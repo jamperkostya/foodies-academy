@@ -511,8 +511,12 @@ class Recipes
             return null;
         }
         $recipe = $this->original($post);
+        $recipe = $found ? $this->translate($recipe, $post, $found['id']) : $recipe;
+        // The video's own upload date from the YouTube sync: Google compares uploadDate with YouTube's,
+        // and the recipe's last change moved with every edit. Null when the video isn't synced.
+        $recipe['videoUploadedAt'] = $recipe['youtubeId'] ? $this->videoUploadedAt($recipe['youtubeId']) : null;
 
-        return $found ? $this->translate($recipe, $post, $found['id']) : $recipe;
+        return $recipe;
     }
 
     /** The full recipe of a Russian post. */
@@ -548,8 +552,8 @@ class Recipes
         $recipe['galleryLarge'] = $this->galleryLarge($meta);
         // Larger sizes of the carousel's photos, for sharp screens.
         $recipe['gallerySrcset'] = app(Attachments::class)->srcsets($this->photoIds($meta));
-        // For the page's structured data: the video's upload date is the recipe's last change,
-        // and the Yoast focus keyword goes to "keywords" ("" when not set).
+        // For the page's structured data (dateModified); the Yoast focus keyword goes to "keywords"
+        // ("" when not set).
         $recipe['updatedAt'] = Carbon::parse(str_starts_with($post->post_modified_gmt, '0000') ? $post->post_date_gmt : $post->post_modified_gmt, 'UTC')->toIso8601String();
         // For the structured data (datePublished).
         $recipe['publishedAt'] = Carbon::parse(str_starts_with($post->post_date_gmt, '0000') ? $post->post_date : $post->post_date_gmt, 'UTC')->toIso8601String();
@@ -872,5 +876,16 @@ class Recipes
             ])
             ->values()
             ->all();
+    }
+
+    private function videoUploadedAt(string $youtubeId): ?string
+    {
+        $date = $this->db->table('postmeta as id')
+            ->join('postmeta as date', fn ($join) => $join->on('date.post_id', '=', 'id.post_id')->where('date.meta_key', 'youtube_published_at'))
+            ->where('id.meta_key', 'youtube_id')
+            ->where('id.meta_value', $youtubeId)
+            ->value('date.meta_value');
+
+        return $date ? Carbon::parse($date)->utc()->toIso8601String() : null;
     }
 }

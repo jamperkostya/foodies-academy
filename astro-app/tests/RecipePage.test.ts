@@ -16,6 +16,7 @@ const apiRecipe: Recipe = {
 	isNew: false,
 	isTop: true,
 	rating: 4.8,
+	ratingCount: 5,
 	servings: 6,
 	ingredients: [
 		{ name: "Телятина", amount: "1", quantity: 1, unit: "кг", notes: "(голяшка, ребра)", group: "Для бульона" },
@@ -105,7 +106,7 @@ describe("/recipe/[slug]", () => {
 	});
 
 	it("leaves out the rating summary when there are no reviews or star ratings", async () => {
-		const { html: empty, schema } = await renderRecipe("borscht", { reviews: [], comments: 0 });
+		const { html: empty, schema } = await renderRecipe("borscht", { reviews: [], comments: 0, ratingCount: 0 });
 		expect(empty).not.toContain('class="rating-summary');
 		expect(schema.aggregateRating).toBeUndefined();
 
@@ -113,17 +114,21 @@ describe("/recipe/[slug]", () => {
 		expect(html).toContain('class="rating-summary');
 	});
 
-	it("describes the video recipe's video, uploaded when the recipe last changed", async () => {
-		const { schema } = await renderRecipe("borscht", { youtubeId: "H89sF9Kdw_4", updatedAt: "2026-03-01T10:00:00+00:00" });
+	it("describes the video recipe's video with its YouTube upload date", async () => {
+		const { schema } = await renderRecipe("borscht", { youtubeId: "H89sF9Kdw_4", updatedAt: "2026-03-01T10:00:00+00:00", videoUploadedAt: "2022-04-01T06:00:00+00:00" });
 
 		expect(schema.video).toMatchObject({
 			"@type": "VideoObject",
 			name: apiRecipe.title,
 			thumbnailUrl: ["https://i.ytimg.com/vi/H89sF9Kdw_4/hqdefault.jpg"],
-			uploadDate: "2026-03-01T10:00:00+00:00",
+			uploadDate: "2022-04-01T06:00:00+00:00",
 			embedUrl: "https://www.youtube.com/embed/H89sF9Kdw_4",
 		});
 		expect(schema.video.description).toBeTruthy();
+
+		// Not synced from the channel: the recipe's publication, never its last edit.
+		const { schema: unsynced } = await renderRecipe("borscht", { youtubeId: "H89sF9Kdw_4", updatedAt: "2026-03-01T10:00:00+00:00", publishedAt: "2019-07-20T09:00:00+00:00", videoUploadedAt: null });
+		expect(unsynced.video.uploadDate).toBe("2019-07-20T09:00:00+00:00");
 
 		const { schema: plain } = await renderRecipe("borscht", { youtubeId: null });
 		expect(plain.video).toBeUndefined();
@@ -188,6 +193,17 @@ describe("/recipe/[slug]", () => {
 		expect(schema.aggregateRating).toBeUndefined();
 	});
 
+	it("marks up no rating from the author's own stars or from reviews without stars", async () => {
+		// WP Ultimate Recipe's 5 stars and 11 comments without stars: not a reader rating.
+		const { schema, html } = await renderRecipe("borscht", { rating: 5, ratingCount: 0, comments: 11 });
+
+		expect(schema.aggregateRating).toBeUndefined();
+		expect(html).not.toContain('class="rating-summary');
+		const meta = html.match(/<div class="article-hero__meta[\s\S]*?<\/div>/)?.[0] ?? "";
+		expect(meta).toContain("11 отзывов");
+		expect(meta).not.toContain("stars");
+	});
+
 	it("splits the stars by the reviews' own ratings, without bars when there are none", async () => {
 		const reviews = [
 			{ name: "А", date: "1 мая 2024", text: "…", rating: 5 },
@@ -215,7 +231,7 @@ describe("/recipe/[slug]", () => {
 	});
 
 	it("invites the first comment when there are none yet", async () => {
-		const { html: empty } = await renderRecipe("borscht", { reviews: [], comments: 0 });
+		const { html: empty } = await renderRecipe("borscht", { reviews: [], comments: 0, ratingCount: 0 });
 		expect(empty).toContain("Станьте первым, кто оставит комментарий для этого рецепта");
 
 		const { html } = await renderRecipe("borscht");
@@ -286,7 +302,7 @@ describe("/recipe/[slug]", () => {
 		expect(schema.image).toEqual([recipe.image]);
 		expect(schema.totalTime).toBe(`PT${recipe.minutes}M`);
 		expect(schema).toMatchObject({ recipeCategory: "Супы", recipeCuisine: "Украина" });
-		expect(schema.aggregateRating).toMatchObject({ ratingValue: recipe.rating, ratingCount: recipe.comments });
+		expect(schema.aggregateRating).toMatchObject({ ratingValue: recipe.rating, ratingCount: recipe.ratingCount });
 		expect(schema.recipeIngredient.length).toBeGreaterThan(0);
 		expect(schema.recipeInstructions[0]).toMatchObject({ "@type": "HowToStep" });
 	});
