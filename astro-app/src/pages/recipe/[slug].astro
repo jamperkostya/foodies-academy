@@ -94,8 +94,9 @@ const ratingBars = ratedReviews.length
 			percent: Math.round((ratedReviews.filter((review) => review.rating === stars).length / ratedReviews.length) * 100),
 		}))
 	: [];
-// No reviews and no star ratings: the rating summary is left out.
-const hasRating = recipe.comments > 0 || ratedReviews.length > 0;
+// Stars only from readers' rated reviews. The rating set in WP Ultimate Recipe and reviews
+// without stars are not a rating: shown or marked up, Google treats them as fake reviews.
+const hasRating = (recipe.ratingCount ?? 0) > 0 && recipe.rating >= 1;
 
 // Two or more photos, or a video recipe: the hero cover becomes a carousel.
 const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
@@ -156,13 +157,13 @@ const recipeSchema = jsonLd({
 				name: recipe.title,
 				description: schemaDescription,
 				thumbnailUrl: [`https://i.ytimg.com/vi/${recipe.youtubeId}/hqdefault.jpg`],
-				uploadDate: recipe.updatedAt,
+				// YouTube's date; the recipe's publication when the video isn't synced from the channel.
+				uploadDate: recipe.videoUploadedAt ?? recipe.publishedAt,
 				embedUrl: `https://www.youtube.com/embed/${recipe.youtubeId}`,
 				contentUrl: `https://www.youtube.com/watch?v=${recipe.youtubeId}`,
 			}
 		: undefined,
-	// Google rejects a rating outside 1–5 or with ratingCount 0: reviews without stars give 0.
-	aggregateRating: hasRating && recipe.rating >= 1 ? { "@type": "AggregateRating", ratingValue: recipe.rating, ratingCount: recipe.ratingCount || recipe.comments } : undefined,
+	aggregateRating: hasRating ? { "@type": "AggregateRating", ratingValue: recipe.rating, ratingCount: recipe.ratingCount } : undefined,
 });
 ---
 
@@ -198,8 +199,8 @@ const recipeSchema = jsonLd({
 	>
 		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} srcsets={recipe.gallerySrcset} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
 		<Fragment slot="meta">
-			{/* Nobody has rated it yet: "0 stars" would look like a bad rating. */}
-			{recipe.rating > 0 && <Fragment><Stars rating={recipe.rating} /><strong>{recipe.rating}</strong></Fragment>}
+			{/* Nobody has rated it yet: no stars, only the review count. */}
+			{hasRating && <Fragment><Stars rating={recipe.rating} /><strong>{recipe.rating}</strong></Fragment>}
 			{recipe.comments > 0 && <a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>}
 		</Fragment>
 	</ArticleHero>

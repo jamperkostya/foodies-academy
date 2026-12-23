@@ -69,7 +69,8 @@ export interface Recipe {
   fromCountry?: Recipe[]; // recipes of the same cuisine, most viewed first, without the similar ones
   youtubeId?: string | null; // video recipe from recipe_video_embed
   publishedAt?: string; // ISO date of publication, only in GET /api/recipes/{slug}: datePublished
-  updatedAt?: string; // ISO date of the last change, only in GET /api/recipes/{slug}: the video's uploadDate
+  updatedAt?: string; // ISO date of the last change, only in GET /api/recipes/{slug}: dateModified
+  videoUploadedAt?: string | null; // the video's YouTube date, only in GET /api/recipes/{slug}: uploadDate
   focusKeyword?: string; // Yoast SEO focus keyword, "" when not set, only in GET /api/recipes/{slug}
   comments: number;
   views: Counter;
