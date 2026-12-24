@@ -24,6 +24,12 @@ class LifehacksController extends Controller
         return response()->json(['data' => Cache::remember(Lang::key('lifehacks:all'), now()->addMinutes(self::CACHE_MINUTES), fn () => $this->lifehacks->getAll())]);
     }
 
+    // GET /api/lifehacks/sitemap: [{slug, modified}]
+    public function sitemap(): JsonResponse
+    {
+        return response()->json(['data' => Cache::remember(Lang::key('lifehacks:sitemap'), now()->addMinutes(self::CACHE_MINUTES), fn () => $this->lifehacks->getSitemap())]);
+    }
+
     // GET /api/lifehacks/{slug}
     public function show(string $slug): JsonResponse
     {

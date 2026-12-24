@@ -30,6 +30,10 @@ const MOVED: [string, string][] = [
 	["^tag/pasta(/page/[0-9]+)?$", "/category/pastas-and-spices"],
 	["^tag/[^/]+(/page/[0-9]+)?$", "/blog"],
 	["^author/Mariana$", "/author/mariana"],
+	// Links cut short on other sites, still crawled by Google (Search Console, 404).
+	["^recipe/jajca-kokot-s$", "/recipe/jajca-kokot-s-shampinonami-oeufs-cocotte-aux-champignons"],
+	["^recipe/persidskiy-kebab-$", "/recipe/persidskiy-kebab-kubide-kabab-koobideh"],
+	["^gribanov-mihail$", "/blog/gribanov-mihail-analitika-restorannogo-marketinga-i-novye-formaty-industrii-gostepriimstva"],
 	["^glavnaya-stranitsa(/feed)?$", "/"],
 	["^comments(/feed)?$", "/"],
 	["^en/comments(/feed)?$", "/en"],
@@ -111,6 +115,13 @@ export function htaccess(
 		"",
 		"# One address per page: without the slash at the end.",
 		"RewriteRule ^(.+)/$ /$1 [R=301,L]",
+		"# …and without .html: the files behind the addresses (/recipe/x.html, /index.html) answer too.",
+		// THE_REQUEST is what the visitor asked for: the rule below that serves recipe/x.html for
+		// /recipe/x is an internal rewrite, which this must not send back to /recipe/x again.
+		'RewriteCond %{THE_REQUEST} "^\\S+ /[^?\\s]*\\.html[?\\s]"',
+		"RewriteRule ^(?:(.+)/)?index\\.html$ /$1 [R=301,L]",
+		'RewriteCond %{THE_REQUEST} "^\\S+ /[^?\\s]*\\.html[?\\s]"',
+		"RewriteRule ^(.+)\\.html$ /$1 [R=301,L]",
 		"",
 		"# Like buttons of the old theme, and spam links to files the site never had: gone.",
 		"RewriteCond %{QUERY_STRING} (^|&)act=(un)?like(&|$) [OR]",

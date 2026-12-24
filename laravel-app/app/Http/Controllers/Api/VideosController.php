@@ -35,6 +35,12 @@ class VideosController extends Controller
         return response()->json(['data' => Cache::remember(Lang::key('videos:slugs'), now()->addMinutes(self::CACHE_MINUTES), fn () => $this->videos->getSlugs())]);
     }
 
+    // GET /api/videos/sitemap: [{slug, modified}]
+    public function sitemap(): JsonResponse
+    {
+        return response()->json(['data' => Cache::remember(Lang::key('videos:sitemap'), now()->addMinutes(self::CACHE_MINUTES), fn () => $this->videos->getSitemap())]);
+    }
+
     // GET /api/videos/{slug}
     public function show(string $slug): JsonResponse
     {

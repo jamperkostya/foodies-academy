@@ -37,7 +37,7 @@ const featuredImage = featured?.image || "https://foodies.academy/wp-content/upl
 		{featured && (
 			<a href={localize(lang, `/news/${featured.slug}`)} class="news__featured">
 				<div class="news__media">
-					<img class="news__img" src={featuredImage} alt={featured.title} loading="lazy" decoding="async" />
+					<img class="news__img" src={featuredImage} alt={featured.title} width="800" height="500" loading="lazy" decoding="async" />
 				</div>
 				<div class="news__content">
 					<div class="news__tags">

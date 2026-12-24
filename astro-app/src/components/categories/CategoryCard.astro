@@ -16,7 +16,7 @@ const { category, variant, class: className } = Astro.props;
 const recipeWord = recipesWord(lang, category.count);
 ---
 <a href={localize(lang, `/category/${category.slug}`)} class:list={["category-card", variant && `category-card--${variant}`, className]} data-groups={JSON.stringify(category.groups)} data-recipes-count={category.count}>
-	{category.image && <img class="category-card__img" src={category.image} alt={category.name} loading="lazy" decoding="async" />}
+	{category.image && <img class="category-card__img" src={category.image} alt={category.name} width="300" height="500" loading="lazy" decoding="async" />}
 	<div class="category-card__label">
 		<strong class="category-card__title">{category.name}</strong>
 		<small class="category-card__count">{category.count} {recipeWord}</small>

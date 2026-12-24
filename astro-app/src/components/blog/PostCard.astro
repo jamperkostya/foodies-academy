@@ -16,7 +16,7 @@ const image = post.image || "https://foodies.academy/wp-content/uploads/2025/11/
 ---
 <a href={localize(lang, `/blog/${post.slug}`)} class="post-card" data-groups={JSON.stringify([post.category])} hidden={hidden}>
 	<div class="post-card__media">
-		<img class="post-card__img" src={image} alt={post.title} loading="lazy" decoding="async" />
+		<img class="post-card__img" src={image} alt={post.title} width="600" height="400" loading="lazy" decoding="async" />
 	</div>
 	<div class="post-card__body">
 		{post.category && <span class="post-card__tag">{post.category}</span>}

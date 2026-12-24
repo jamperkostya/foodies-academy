@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Lang;
+use App\Support\SitemapDate;
 use App\Support\WpHtml;
 use App\Support\YouTubeUrl;
 use Illuminate\Database\ConnectionInterface;
@@ -56,6 +57,18 @@ abstract class Articles
         $translated = app(Translations::class)->posts($posts->pluck('ID')->all());
 
         return $posts->map(fn ($post) => $translated[$post->ID]->post_name ?? $post->post_name)->all();
+    }
+
+    /** Every article with its last change, for the sitemap: [{slug, modified}], newest first. */
+    public function getSitemap(): array
+    {
+        $posts = $this->query()->orderByDesc('p.post_date')->get(['p.ID', 'p.post_name', 'p.post_modified_gmt']);
+        $translated = app(Translations::class)->posts($posts->pluck('ID')->all());
+
+        return $posts->map(fn ($post) => [
+            'slug' => ($translated[$post->ID] ?? $post)->post_name,
+            'modified' => SitemapDate::of(($translated[$post->ID] ?? $post)->post_modified_gmt),
+        ])->all();
     }
 
     /** The post a comment on the page $slug goes to: in another language the translation. */
