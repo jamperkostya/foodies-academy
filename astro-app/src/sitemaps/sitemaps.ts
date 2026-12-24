@@ -26,8 +26,10 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 	const at = (path: string) => localize(lang, path);
 	const terms = async (path: string, prefix: string): Promise<Entry[]> =>
 		(await load<{ slug: string }[]>(lang, path)).map(({ slug }) => ({ path: at(`${prefix}/${slug}`) }));
-	const paths = (prefix: string, slugs: string[]): Entry[] => slugs.map((slug) => ({ path: at(`${prefix}/${slug}`) }));
 	const recipes = () => load<RecipeEntry[]>(lang, "/recipes/sitemap");
+	// Posts with their last change: …/sitemap of news, the blog, videos and lifehacks.
+	const dated = async (path: string, prefix: string): Promise<Entry[]> =>
+		(await load<{ slug: string; modified: string | null }[]>(lang, path)).map(({ slug, modified }) => ({ path: at(`${prefix}/${slug}`), modified }));
 
 	const common = {
 		recipes: async () => (await recipes()).map(({ slug, modified }) => ({ path: at(`/recipe/${slug}`), modified })),
@@ -49,7 +51,7 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 			pages: async () => [...["/", "/categories", "/kitchens", "/collections", "/authors", "/news"].map((path) => ({ path: at(path) })), ...(await terms("/pages", ""))],
 			...common,
 			authors: () => terms("/authors", "/author"),
-			articles: async () => paths("/news", await load<string[]>(lang, "/news/slugs")),
+			articles: () => dated("/news/sitemap", "/news"),
 		};
 	}
 
@@ -64,9 +66,9 @@ function sitemapsOf(lang: Lang): Record<string, () => Promise<Entry[]>> {
 			const pages = await Promise.all(authors.map(({ slug }) => load<{ slug: string; seo?: { index?: boolean } | null }>(lang, `/authors/${slug}`)));
 			return pages.filter((author) => author.seo?.index !== false).map(({ slug }) => ({ path: `/author/${slug}` }));
 		},
-		articles: async () => [...paths("/news", await load<string[]>(lang, "/news/slugs")), ...paths("/blog", await load<string[]>(lang, "/blog/slugs"))],
-		videos: async () => paths("/video", await load<string[]>(lang, "/videos/slugs")),
-		lifehacks: () => terms("/lifehacks", "/lifehack"),
+		articles: async () => [...(await dated("/news/sitemap", "/news")), ...(await dated("/blog/sitemap", "/blog"))],
+		videos: () => dated("/videos/sitemap", "/video"),
+		lifehacks: () => dated("/lifehacks/sitemap", "/lifehack"),
 	};
 }
 

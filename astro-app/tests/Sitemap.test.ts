@@ -53,7 +53,8 @@ describe("sitemaps", () => {
 		vi.stubGlobal("fetch", async (url: string) => {
 			const { pathname, searchParams } = new URL(url);
 			const english = searchParams.get("lang") === "en";
-			const data: Record<string, string[]> = { "/api/news/slugs": english ? ["new-website"] : ["novyj-sajt"], "/api/blog/slugs": ["mango"] };
+			const entry = (slug: string) => [{ slug, modified: null }];
+			const data: Record<string, unknown> = { "/api/news/sitemap": entry(english ? "new-website" : "novyj-sajt"), "/api/blog/sitemap": entry("mango") };
 			return new Response(JSON.stringify({ data: data[pathname] ?? [] }));
 		});
 
@@ -61,6 +62,22 @@ describe("sitemaps", () => {
 		expect(articles).toContain("<loc>https://foodies.academy/en/news/new-website</loc>");
 		expect(articles).not.toContain("mango");
 		expect(await read("en-pages")).toContain("<loc>https://foodies.academy/en/news</loc>");
+	});
+
+	it("articles, videos and lifehacks with their last change", async () => {
+		const data: Record<string, unknown> = {
+			"/news/sitemap": [{ slug: "festival", modified: "2026-12-20T08:30:00+00:00" }],
+			"/blog/sitemap": [{ slug: "mango", modified: null }],
+			"/videos/sitemap": [{ slug: "tom-yam", modified: "2026-11-05T12:00:00+00:00" }],
+			"/lifehacks/sitemap": [{ slug: "onion", modified: "2026-10-01T09:00:00+00:00" }],
+		};
+		vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify({ data: data[new URL(url).pathname.replace(/^\/api/, "")] ?? [] })));
+
+		const articles = await read("articles");
+		expect(articles).toContain("<url><loc>https://foodies.academy/news/festival</loc><lastmod>2026-12-20T08:30:00+00:00</lastmod></url>");
+		expect(articles).toContain("<url><loc>https://foodies.academy/blog/mango</loc></url>");
+		expect(await read("videos")).toContain("<loc>https://foodies.academy/video/tom-yam</loc><lastmod>2026-11-05T12:00:00+00:00</lastmod>");
+		expect(await read("lifehacks")).toContain("<loc>https://foodies.academy/lifehack/onion</loc><lastmod>2026-10-01T09:00:00+00:00</lastmod>");
 	});
 
 	it("leaves out thin ingredients", async () => {

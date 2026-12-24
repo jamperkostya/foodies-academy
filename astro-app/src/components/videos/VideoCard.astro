@@ -28,7 +28,7 @@ const { href, size, image, title, views, likes, comments, rating, videoId, group
 ---
 
 <a href={localize(lang, href)} class:list={["video-card", `video-card--${size}`, className]} data-groups={groups && JSON.stringify(groups)}>
-	{image && <img class="video-card__img" src={image} alt={title} loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" />}
+	{image && <img class="video-card__img" src={image} alt={title} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" />}
 	<div class="video-card__top">
 		{/* A span, not a button: the whole card is already a link. */}
 		{videoId ? <span class="video-card__play-badge" data-video-id={videoId}><Icon name="youtube-play" width={42} height={29} /></span> : null}

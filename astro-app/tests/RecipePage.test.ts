@@ -328,6 +328,19 @@ describe("/recipe/[slug]", () => {
 		expect(html).not.toMatch(/article-hero__img[^>]*background-image/);
 	});
 
+	it("fetches the first slide of the carousel first: the video's preview, or without a video the first photo", async () => {
+		const gallery = ["https://foodies.academy/a-601x601.jpg", "https://foodies.academy/b-601x601.jpg"];
+		const photos = (html: string) => [...html.matchAll(/<img[^>]*class="carousel__photo"[^>]*>/g)].map((m) => m[0]);
+
+		const { html: plain } = await renderRecipe("borscht", { gallery, youtubeId: null });
+		expect(photos(plain)[0]).toContain('fetchpriority="high"');
+		expect(photos(plain)[1]).not.toContain("fetchpriority");
+
+		const { html: video } = await renderRecipe("borscht", { gallery, youtubeId: "H89sF9Kdw_4" });
+		expect(video.match(/<img[^>]*class="video-player__preview"[^>]*>/)?.[0]).toContain('fetchpriority="high"');
+		expect(photos(video).join("")).not.toContain("fetchpriority");
+	});
+
 	it("gives the structured data the full-size photos when the API has them", async () => {
 		const galleryLarge = ["https://foodies.academy/a.jpg", "https://foodies.academy/b.jpg"];
 		const { html, schema } = await renderRecipe("borscht", {

@@ -18,6 +18,7 @@ describe(".htaccess", () => {
 		expect(text).toContain("RewriteRule ^course$ /categories [R=301,L]");
 		expect(text).toContain("RewriteRule ^cuisine$ /kitchens [R=301,L]");
 		expect(text).toContain("RewriteRule ^receipes$ /categories [R=301,L]");
+		expect(text).toContain("RewriteRule ^recipe/persidskiy-kebab-$ /recipe/persidskiy-kebab-kubide-kabab-koobideh [R=301,L]");
 		expect(text).toContain("RewriteRule ^ingredient/krevetki-langustinyi$ /ingredient/langustinyi [R=301,L]");
 		expect(text).toContain("RewriteRule ^recipe(/page/[0-9]+)?$ /categories [R=301,L]");
 		// The recipe list's pages go to /categories before the rule for a recipe's subpages takes them.
@@ -26,6 +27,16 @@ describe(".htaccess", () => {
 		expect(text).toContain("RewriteRule ^(sitemap_index|[a-z_]+-sitemap[0-9]*)\\.xml$ /sitemap.xml [R=301,L]");
 		// The slash rule comes before the one that serves the .html files.
 		expect(text.indexOf("^(.+)/$")).toBeLessThan(text.indexOf("/$1.html"));
+	});
+
+	it("sends /recipe/x.html and /index.html to the address without .html, but only when asked for", () => {
+		const text = htaccess([]);
+		const asked = 'RewriteCond %{THE_REQUEST} "^\\S+ /[^?\\s]*\\.html[?\\s]"';
+
+		expect(text).toContain(`${asked}\nRewriteRule ^(?:(.+)/)?index\\.html$ /$1 [R=301,L]`);
+		expect(text).toContain(`${asked}\nRewriteRule ^(.+)\\.html$ /$1 [R=301,L]`);
+		// Before the rule that serves recipe/x.html for /recipe/x.
+		expect(text.indexOf("^(.+)\\.html$")).toBeLessThan(text.indexOf("RewriteRule ^(.+)$ /$1.html [L]"));
 	});
 
 	it("checks the .html file of the whole address, so /news/feed is a 404 and not a rewrite loop", () => {

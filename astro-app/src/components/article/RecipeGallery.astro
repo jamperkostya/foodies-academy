@@ -40,6 +40,9 @@ const { title, photos, srcsets, youtubeId, adUnit, host } = Astro.props;
 						sizes={srcsets?.[src] && HERO_SIZES}
 						alt={photos.length > 1 ? t(lang, "{title} — фото {n}", { title, n: i + 1 }) : title}
 						loading={i === 0 && !youtubeId ? "eager" : "lazy"}
+						fetchpriority={i === 0 && !youtubeId ? "high" : undefined}
+						width="600"
+						height="600"
 						decoding="async"
 					/>
 				</div>

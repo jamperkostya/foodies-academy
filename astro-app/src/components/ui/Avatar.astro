@@ -10,9 +10,11 @@ interface Props {
 }
 
 const { name, src, size = "md" } = Astro.props;
+// Sizes of the modifiers below, so the photo has its box before the CSS loads.
+const px = { sm: 26, md: 38, lg: 56, xl: 108 }[size];
 ---
 {src
-	? <img class:list={["avatar", "avatar--photo", `avatar--${size}`]} src={src} alt={name} loading="lazy" />
+	? <img class:list={["avatar", "avatar--photo", `avatar--${size}`]} src={src} alt={name} width={px} height={px} loading="lazy" decoding="async" />
 	: <span class:list={["avatar", `avatar--${size}`]} aria-hidden="true">{initials(name)}</span>}
 
 <style lang="less">

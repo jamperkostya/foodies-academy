@@ -17,7 +17,7 @@ const date = new Date(news.date).toLocaleDateString("ru-RU", { day: "numeric", m
 const image = news.image || "https://foodies.academy/wp-content/uploads/2025/11/mat-300x300.jpeg";
 ---
 <a href={localize(lang, `${base}/${news.slug}`)} class="news-card">
-	<img class="news-card__img" src={image} alt={news.title} loading="lazy" decoding="async" />
+	<img class="news-card__img" src={image} alt={news.title} width="600" height="400" loading="lazy" decoding="async" />
 	<div class="news-card__body">
 		<span class="news-card__meta">{[news.category, date, viewsText(lang, news.views)].filter(Boolean).join(" · ")}</span>
 		<h2 class="news-card__title">{news.title}</h2>

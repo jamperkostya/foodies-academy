@@ -36,6 +36,12 @@ abstract class ArticlesController extends Controller
         return $this->cached(static::NAME.':slugs', fn () => $this->articles->getSlugs());
     }
 
+    // GET /sitemap: [{slug, modified}]
+    public function sitemap(): JsonResponse
+    {
+        return $this->cached(static::NAME.':sitemap', fn () => $this->articles->getSitemap());
+    }
+
     // GET /{slug}
     public function show(string $slug): JsonResponse
     {

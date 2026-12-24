@@ -22,7 +22,7 @@ const country = Object.values(recipe.categories?.country ?? {}).join(', ');
 <a href={localize(lang, `/recipe/${recipe.slug}`)} class:list={["recipe-card", className]} data-groups={groups && JSON.stringify(groups)}>
 	<div class="recipe-card__media">
 		{/* An <img>, not a CSS background: Google Images indexes it, and it loads only near the screen. */}
-		{recipe.image && <img class="recipe-card__img" src={recipe.image} alt={recipe.title} loading="lazy" decoding="async" />}
+		{recipe.image && <img class="recipe-card__img" src={recipe.image} alt={recipe.title} width="600" height="600" loading="lazy" decoding="async" />}
 		{course && <span class="recipe-card__badge badge">{course}</span>}
 	</div>
 	<div class="recipe-card__body">

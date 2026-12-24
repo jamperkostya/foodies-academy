@@ -56,6 +56,7 @@ foreach (['news' => NewsController::class, 'blog' => BlogController::class] as $
     Route::prefix($prefix)->controller($controller)->group(function () {
         Route::get('/', 'index');
         Route::get('/slugs', 'slugs');
+        Route::get('/sitemap', 'sitemap');
         Route::get('/{slug}', 'show')->where('slug', '[a-z0-9_-]+');
         Route::post('/{slug}/comments', 'comment')->where('slug', '[a-z0-9_-]+')->middleware('throttle:comments');
     });
@@ -87,6 +88,7 @@ Route::get('/pages/{slug}', [PagesController::class, 'show'])->where('slug', '[a
 Route::prefix('videos')->controller(VideosController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/slugs', 'slugs');
+    Route::get('/sitemap', 'sitemap');
     Route::get('/{slug}', 'show')->where('slug', '[a-z0-9_-]+');
     Route::post('/{slug}/comments', 'comment')->where('slug', '[a-z0-9_-]+')->middleware('throttle:comments');
 });
@@ -111,6 +113,7 @@ Route::controller(AccountController::class)->group(function () {
 
 Route::prefix('lifehacks')->controller(LifehacksController::class)->group(function () {
     Route::get('/', 'index');
+    Route::get('/sitemap', 'sitemap');
     Route::get('/{slug}', 'show')->where('slug', '[a-z0-9_-]+');
     Route::post('/{slug}/comments', 'comment')->where('slug', '[a-z0-9_-]+')->middleware('throttle:comments');
 });

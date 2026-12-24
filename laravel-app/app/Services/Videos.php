@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\SitemapDate;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -73,6 +74,13 @@ class Videos
     public function getSlugs(): array
     {
         return $this->published()->orderByDesc('post_date')->pluck('post_name')->all();
+    }
+
+    /** Every published video with its last change, for the sitemap: [{slug, modified}], newest first. */
+    public function getSitemap(): array
+    {
+        return $this->published()->orderByDesc('post_date')->get(['post_name', 'post_modified_gmt'])
+            ->map(fn ($post) => ['slug' => $post->post_name, 'modified' => SitemapDate::of($post->post_modified_gmt)])->all();
     }
 
     public function getId(string $slug): ?int
