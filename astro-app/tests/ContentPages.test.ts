@@ -178,3 +178,16 @@ describe("/blog/[slug] and /news/[slug]", () => {
 		expect(schema.image).toBeUndefined();
 	});
 });
+
+describe("/en/news", () => {
+	afterAll(() => vi.unstubAllGlobals());
+
+	it("shows the date in the page's language, as the API gives it", async () => {
+		vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data: [{ ...article(1, "Project's news"), dateText: "January 1, 2026" }] })));
+		const { default: NewsPage } = await import("../src/pages/news/index.astro");
+		const html = await render(NewsPage, { request: new Request("https://foodies.academy/en/news") });
+
+		expect(html).toContain("January 1, 2026");
+		expect(html).not.toMatch(/января/);
+	});
+});
