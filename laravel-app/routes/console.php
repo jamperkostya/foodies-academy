@@ -8,8 +8,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Video recipes from YouTube: new videos every hour, statistics of the whole channel once a day.
-Schedule::command('videos:sync --latest')->hourly()->withoutOverlapping();
+// Video recipes from YouTube, once a day just before the nightly build that puts them on the site.
 Schedule::command('videos:sync')->dailyAt('04:00')->withoutOverlapping();
 
 // Static site: rebuilt a few minutes after WordPress content changes, and every night, so view
