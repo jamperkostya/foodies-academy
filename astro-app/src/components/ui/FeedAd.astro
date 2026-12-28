@@ -35,6 +35,10 @@ const { unit, layoutKey, host, hidden } = Astro.props;
 	&[hidden] {
 		display: none;
 	}
+	// No AdSense for readers in Russia, Belarus and Kazakhstan (data/ads.ts).
+	:global(html[data-ads="rsya"]) & {
+		display: none;
+	}
 }
 
 .feed-ad__label {

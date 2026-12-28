@@ -58,10 +58,22 @@ class EnglishApiTest extends SiteTestCase
         $this->assertSame([['text' => 'Boil.', 'group' => '']], $recipe['steps']);
         $this->assertSame([['name' => 'Soups', 'slug' => 'soups']], $recipe['categoryLinks']['course']);
         $this->assertSame('H89sF9Kdw_4', $recipe['youtubeId']);
+        $this->assertSame([], $recipe['photoTexts']);
         $this->assertSame('Easy', $recipe['complexity']);
         // Reviews are the translation's own.
         $this->assertSame([], $recipe['reviews']);
         $this->getJson('/api/recipes/borshch?lang=en')->assertNotFound();
+    }
+
+    public function test_an_english_recipe_has_no_photo_alt_of_the_russian_media_library(): void
+    {
+        $photo = $this->makePost('attachment', 'borshch-photo', ['post_title' => 'Борщ на столе']);
+        $this->meta($photo, '_wp_attachment_metadata', serialize(['file' => '2026/01/borshch.jpg', 'sizes' => ['medium' => ['file' => 'borshch-601x601.jpg', 'width' => 601]]]));
+        $this->meta($photo, '_wp_attachment_image_alt', 'Борщ в тарелке');
+        $this->meta($this->ru, '_thumbnail_id', (string) $photo);
+
+        $this->assertCount(1, $this->getJson('/api/recipes/borshch')->json('data.photoTexts'));
+        $this->assertSame([], $this->getJson('/api/recipes/ukrainian-borscht?lang=en')->json('data.photoTexts'));
     }
 
     public function test_english_terms_and_strings(): void

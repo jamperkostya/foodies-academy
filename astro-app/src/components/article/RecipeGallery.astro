@@ -13,6 +13,8 @@ interface Props {
 	photos: string[];
 	// Photo URL → srcset with its larger sizes.
 	srcsets?: Record<string, string>;
+	// Photo URL → alt and title from the media library; without an alt, the title and the photo's number.
+	texts?: Record<string, { alt?: string; title?: string }>;
 	youtubeId?: string | null;
 	// AdSense unit of the last slide.
 	adUnit: string;
@@ -20,7 +22,7 @@ interface Props {
 	host?: string;
 }
 
-const { title, photos, srcsets, youtubeId, adUnit, host } = Astro.props;
+const { title, photos, srcsets, texts, youtubeId, adUnit, host } = Astro.props;
 ---
 <div class="recipe-gallery">
 	<div class="carousel carousel--gallery">
@@ -38,7 +40,8 @@ const { title, photos, srcsets, youtubeId, adUnit, host } = Astro.props;
 						src={src}
 						srcset={srcsets?.[src]}
 						sizes={srcsets?.[src] && HERO_SIZES}
-						alt={photos.length > 1 ? t(lang, "{title} — фото {n}", { title, n: i + 1 }) : title}
+						alt={texts?.[src]?.alt || (photos.length > 1 ? t(lang, "{title} — фото {n}", { title, n: i + 1 }) : title)}
+						title={texts?.[src]?.title}
 						loading={i === 0 && !youtubeId ? "eager" : "lazy"}
 						fetchpriority={i === 0 && !youtubeId ? "high" : undefined}
 						width="600"
@@ -132,6 +135,10 @@ const { title, photos, srcsets, youtubeId, adUnit, host } = Astro.props;
 		overflow: hidden;
 		padding: 20px;
 		background: var(--color-white);
+		// No AdSense for readers in Russia, Belarus and Kazakhstan (data/ads.ts): no ad slide.
+		:global(html[data-ads="rsya"]) & {
+			display: none;
+		}
 	}
 	.carousel__ad-label {
 		font-size: 11px;

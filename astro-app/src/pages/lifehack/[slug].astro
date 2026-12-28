@@ -13,6 +13,7 @@ import SidebarList from "../../components/article/SidebarList.astro";
 import NewsletterCard from "../../components/article/NewsletterCard.astro";
 import Avatar from "../../components/ui/Avatar.astro";
 import AdSlot from "../../components/ui/AdSlot.astro";
+import YandexRtb from "../../components/ui/YandexRtb.astro";
 import { AD_UNITS } from "../../data/ads";
 import SEOTextSection from "../../components/sections/SEOTextSection.astro";
 import type { Lifehack } from "../../types/lifehack";
@@ -112,6 +113,7 @@ const similar = lifehacks
 			</ContentBlock>
 
 			<AdSlot unit={AD_UNITS.afterComments} host={Astro.site?.hostname} />
+			<YandexRtb host={Astro.site?.hostname} />
 
 			<Fragment slot="sidebar">
 				<AuthorCard name={lifehack.author.name} info={lifehack.author.info} buttonLabel={t(lang, "Профиль автора")} href={localize(lang, lifehack.author.info ? `/author/${lifehack.author.slug}` : undefined)} />

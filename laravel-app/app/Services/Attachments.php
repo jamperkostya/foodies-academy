@@ -42,6 +42,49 @@ class Attachments
             ->all();
     }
 
+    /**
+     * URL of the 601px photo, as urls() gives it => the alt and title set for it in the media library.
+     * Only those filled in: WordPress names a new upload after its file ("DSC01753", "rabas_169 копия"),
+     * such titles aren't descriptions and are left out.
+     */
+    public function texts(array $attachmentIds): array
+    {
+        if (! $attachmentIds) {
+            return [];
+        }
+        $alts = DB::connection('site')->table('postmeta')
+            ->whereIn('post_id', $attachmentIds)
+            ->where('meta_key', '_wp_attachment_image_alt')
+            ->pluck('meta_value', 'post_id');
+        $titles = DB::connection('site')->table('posts')->whereIn('ID', $attachmentIds)->pluck('post_title', 'ID');
+
+        return $this->metadata($attachmentIds)
+            ->filter()
+            ->mapWithKeys(function ($data, $id) use ($alts, $titles) {
+                $alt = $this->text($alts[$id] ?? '');
+                $title = $this->text($titles[$id] ?? '');
+                $texts = array_filter([
+                    'alt' => $alt,
+                    'title' => self::looksLikeFileName($title) ? '' : $title,
+                ]);
+
+                return $texts ? [$this->url($data, 'medium') => $texts] : [];
+            })
+            ->all();
+    }
+
+    private function text(string $value): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5)));
+    }
+
+    /** A single word, a camera or copy name, an extension or a long number: the file's name, not a title. */
+    private static function looksLikeFileName(string $title): bool
+    {
+        return ! str_contains($title, ' ')
+            || preg_match('/_|\.[a-z0-9]{2,4}\b|\d{4,}|\b(копия|copy)\b/iu', $title) === 1;
+    }
+
     /** attachment_id => its "_wp_attachment_metadata", null when broken */
     private function metadata(array $attachmentIds): Collection
     {
