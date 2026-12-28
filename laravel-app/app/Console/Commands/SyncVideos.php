@@ -26,10 +26,6 @@ class SyncVideos extends Command
             $videos->saveOffChannel($found);
             $this->info('Recipe videos not on the channel: '.count($found).' of '.count($ids).' found on YouTube.');
         }
-        // New videos need pages: the site rebuilds a few minutes later. Statistics wait for the nightly build.
-        if ($added > 0) {
-            app(\App\Services\SiteRebuild::class)->contentChanged("$added new videos from YouTube");
-        }
 
         return self::SUCCESS;
     }
