@@ -21,6 +21,7 @@ import Stars from "../../components/ui/Stars.astro";
 import RecipeSection from "../../components/sections/RecipeSection.astro";
 import AdSlot from "../../components/ui/AdSlot.astro";
 import FeedAd from "../../components/ui/FeedAd.astro";
+import YandexRtb from "../../components/ui/YandexRtb.astro";
 import { AD_UNITS } from "../../data/ads";
 
 import type { Recipe } from "../../types/recipe";
@@ -189,6 +190,8 @@ const recipeSchema = jsonLd({
 		description={recipe.description}
 		image={recipe.image}
 		srcset={recipe.gallerySrcset?.[recipe.image]}
+		imageAlt={recipe.photoTexts?.[recipe.image]?.alt}
+		imageTitle={recipe.photoTexts?.[recipe.image]?.title}
 		withVideo={false}
 		badgeLinks={recipe.categoryLinks?.course.map((term) => ({ name: term.name, href: `/category/${term.slug}` }))}
 		labelLinks={recipe.categoryLinks?.country.map((term) => ({ name: term.name, href: `/category/${term.slug}` }))}
@@ -197,7 +200,7 @@ const recipeSchema = jsonLd({
 		flush
 		favorite={{ slug: recipe.slug, id: recipe.id }}
 	>
-		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} srcsets={recipe.gallerySrcset} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
+		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} srcsets={recipe.gallerySrcset} texts={recipe.photoTexts} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
 		<Fragment slot="meta">
 			{/* Nobody has rated it yet: no stars, only the review count. */}
 			{hasRating && <Fragment><Stars rating={recipe.rating} /><strong>{recipe.rating}</strong></Fragment>}
@@ -313,6 +316,7 @@ const recipeSchema = jsonLd({
 			</ContentBlock>
 
 			<AdSlot unit={AD_UNITS.afterComments} host={Astro.site?.hostname} />
+			<YandexRtb host={Astro.site?.hostname} />
 
 			<Fragment slot="sidebar">
 				{recipe.author && (

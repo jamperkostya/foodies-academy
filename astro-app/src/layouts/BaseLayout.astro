@@ -5,6 +5,7 @@ import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
 import BackToTop from "../components/layout/BackToTop.astro";
 import Toast from "../components/ui/Toast.astro";
 import SiteCounters from "../components/layout/SiteCounters.astro";
+import { adNetworkScript } from "../data/ads";
 import CookieConsent from "../components/layout/CookieConsent.astro";
 import type { Breadcrumb } from "../types/breadcrumb";
 import type { Seo } from "../types/seo";
@@ -93,6 +94,7 @@ const breadcrumbSchema = breadcrumbs?.length
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<script is:inline set:html={adNetworkScript} />
 		<link rel="icon" href="/favicon.ico" sizes="16x16">
 		<!-- Favicons -->
 		<link rel="apple-touch-icon" sizes="57x57" href="/apple-icon-57x57.png">

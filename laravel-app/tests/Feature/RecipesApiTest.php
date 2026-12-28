@@ -311,4 +311,27 @@ class RecipesApiTest extends SiteTestCase
         $this->assertSame([20, 90], [$data['prepMinutes'], $data['cookMinutes']]);
         $this->assertSame(["$uploads/cover-601x601.jpg" => "$uploads/cover-601x601.jpg 601w, $uploads/cover-1024x1024.jpg 1024w"], $data['gallerySrcset']);
     }
+
+    public function test_photo_alt_and_title_from_the_media_library(): void
+    {
+        $photo = function (string $file, string $title, ?string $alt) {
+            $id = $this->makePost('attachment', $file, ['post_title' => $title]);
+            $this->meta($id, '_wp_attachment_metadata', serialize(['file' => "2026/01/$file.jpg", 'sizes' => ['medium' => ['file' => "$file-601x601.jpg", 'width' => 601]]]));
+            if ($alt !== null) {
+                $this->meta($id, '_wp_attachment_image_alt', $alt);
+            }
+
+            return (string) $id;
+        };
+        $cover = $photo('cover', 'Борщ с пампушками на столе', 'Борщ в тарелке');
+        $camera = $photo('dsc01753', 'DSC01753', '');
+        $copy = $photo('rabas', 'rabas_169 копия', 'Кальмары в кляре');
+        $this->recipe('borscht', [], ['_thumbnail_id' => $cover, 'gallery' => serialize([$camera, $copy])]);
+        $uploads = config('services.academy.uploads_url').'/2026/01';
+
+        $this->getJson('/api/recipes/borscht')->assertJsonPath('data.photoTexts', [
+            "$uploads/cover-601x601.jpg" => ['alt' => 'Борщ в тарелке', 'title' => 'Борщ с пампушками на столе'],
+            "$uploads/rabas-601x601.jpg" => ['alt' => 'Кальмары в кляре'],
+        ]);
+    }
 }

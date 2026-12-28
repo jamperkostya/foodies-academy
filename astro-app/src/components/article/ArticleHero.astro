@@ -22,6 +22,9 @@ interface Props {
 	image: string;
 	// Larger sizes of the cover, for sharp screens.
 	srcset?: string;
+	// Alt and title of the cover from the media library; the alt is the page title without one.
+	imageAlt?: string;
+	imageTitle?: string;
 	// Main button: jumps to a section of the page.
 	anchor: { href: string; label: string };
 	// The cover's play button; off for articles without a video.
@@ -38,7 +41,7 @@ interface Props {
 const media = Astro.slots.has("media") ? (await Astro.slots.render("media")).trim() : "";
 const meta = Astro.slots.has("meta") ? (await Astro.slots.render("meta")).trim() : "";
 
-const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, image, srcset, anchor, withVideo = true, videoLabel = t(lang, "Смотреть видео"), printable = false, favorite, flush = false } = Astro.props;
+const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, image, srcset, imageAlt, imageTitle, anchor, withVideo = true, videoLabel = t(lang, "Смотреть видео"), printable = false, favorite, flush = false } = Astro.props;
 ---
 <section class:list={["article-hero", { "article-hero--flush": flush }]}>
 	<div class="article-hero__container container grid gap-40 items-center">
@@ -78,7 +81,7 @@ const { badge, label, badgeLinks, labelLinks, title, titleAccent, description, i
 			{media ? <Fragment set:html={media} /> : (
 				<Fragment>
 					{/* An <img>, not a CSS background: Google Images indexes it, and it gets the title as alt. */}
-					{image && <img class="article-hero__img" src={image} srcset={srcset} sizes={srcset && HERO_SIZES} alt={title} fetchpriority="high" decoding="async" />}
+					{image && <img class="article-hero__img" src={image} srcset={srcset} sizes={srcset && HERO_SIZES} alt={imageAlt || title} title={imageTitle} fetchpriority="high" decoding="async" />}
 					{withVideo && (
 						<button type="button" class="article-hero__play no-print" data-hero-video>
 							<Icon name="youtube-play" width={42} height={29} />

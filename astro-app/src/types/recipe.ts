@@ -60,6 +60,7 @@ export interface Recipe {
   gallery?: string[]; // photo URLs, the cover first (cover + "gallery" field)
   gallerySrcset?: Record<string, string>; // photo URL from `gallery` → srcset with its larger sizes
   galleryLarge?: string[]; // the same photos in their original size, for structured data
+  photoTexts?: Record<string, { alt?: string; title?: string }>; // photo URL from `gallery` → alt and title from the media library (Russian only)
   seoText?: string; // "SEO-текст" HTML from the WordPress admin, "" when empty
   // Dish types and countries with their /category/{slug} pages, only in GET /api/recipes/{slug}.
   seo?: Seo | null; // Yoast SEO, only in GET /api/recipes/{slug}

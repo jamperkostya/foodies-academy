@@ -161,4 +161,13 @@ describe("recipe hero", () => {
 		expect(html).toMatch(/<a class="article-hero__label article-hero__link" href="\/category\/ukraina"[^>]*>Украина</);
 		expect(html).toMatch(/data-hero-save="borscht" data-recipe-id="7"/);
 	});
+
+	it("gives the cover the alt and title from the media library, the page title without them", async () => {
+		const props = { badge: "Супы", title: "Борщ", image: "/img.jpg", anchor: { href: "#ingredients", label: "К рецепту" } };
+
+		expect(await render(ArticleHero, { ...props, imageAlt: "Борщ в тарелке", imageTitle: "Борщ на столе" })).toMatch(/<img class="article-hero__img"[^>]*alt="Борщ в тарелке" title="Борщ на столе"/);
+		const plain = await render(ArticleHero, props);
+		expect(plain).toMatch(/<img class="article-hero__img"[^>]*alt="Борщ"/);
+		expect(plain).not.toMatch(/<img class="article-hero__img"[^>]*title=/);
+	});
 });

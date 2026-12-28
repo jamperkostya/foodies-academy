@@ -552,6 +552,9 @@ class Recipes
         $recipe['galleryLarge'] = $this->galleryLarge($meta);
         // Larger sizes of the carousel's photos, for sharp screens.
         $recipe['gallerySrcset'] = app(Attachments::class)->srcsets($this->photoIds($meta));
+        // Alt and title of the photos from the media library. Russian only: the library is shared,
+        // its texts are the Russian ones.
+        $recipe['photoTexts'] = Lang::isDefault() ? app(Attachments::class)->texts($this->photoIds($meta)) : [];
         // For the page's structured data (dateModified); the Yoast focus keyword goes to "keywords"
         // ("" when not set).
         $recipe['updatedAt'] = Carbon::parse(str_starts_with($post->post_modified_gmt, '0000') ? $post->post_date_gmt : $post->post_modified_gmt, 'UTC')->toIso8601String();

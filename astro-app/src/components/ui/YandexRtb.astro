@@ -1,0 +1,67 @@
+---
+// Yandex Advertising Network (РСЯ) block: shown only to readers in Russia, Belarus and Kazakhstan
+// (html[data-ads="rsya"], see data/ads.ts), where AdSlot's units stand aside. Served only on foodies.academy,
+// a placeholder elsewhere, like AdSlot.
+import { RSYA_BLOCK } from "../../data/ads";
+import { langOf, t } from "../../i18n";
+const lang = langOf(Astro.url);
+
+interface Props {
+	// Hostname the site is built for (astro.config `site`).
+	host?: string;
+}
+
+const live = Astro.props.host === "foodies.academy";
+---
+
+{
+	live ? (
+		<aside class="rtb-slot no-print" aria-label={t(lang, "Реклама")}>
+			<div id={`yandex_rtb_${RSYA_BLOCK}`} data-rtb-block={RSYA_BLOCK} />
+		</aside>
+	) : (
+		<aside class="rtb-slot rtb-slot--placeholder no-print" aria-hidden="true">
+			{t(lang, "Реклама")}
+		</aside>
+	)
+}
+
+<script>
+	const slots = document.querySelectorAll<HTMLElement>("[data-rtb-block]");
+	if (slots.length && document.documentElement.dataset.ads === "rsya") {
+		type Rtb = { yaContextCb?: (() => void)[]; Ya?: { Context: { AdvManager: { render: (options: object) => void } } } };
+		const w = window as unknown as Rtb;
+		const queue = (w.yaContextCb ||= []);
+		const loader = document.createElement("script");
+		loader.async = true;
+		loader.src = "https://yandex.ru/ads/system/context.js";
+		document.head.append(loader);
+		slots.forEach((slot) => queue.push(() => w.Ya?.Context.AdvManager.render({ blockId: slot.dataset.rtbBlock, renderTo: slot.id })));
+	}
+</script>
+
+<style lang="less">
+.rtb-slot {
+	display: none;
+	margin-top: 30px;
+	// Space reserved up front so the text doesn't jump when the ad arrives.
+	min-height: 280px;
+	@media @tablet {
+		min-height: 250px;
+	}
+	:global(html[data-ads="rsya"]) & {
+		display: block;
+	}
+	&--placeholder {
+		align-items: center;
+		justify-content: center;
+		border: 2px dashed var(--color-grey);
+		color: var(--color-grey);
+		font-size: 14px;
+		text-transform: uppercase;
+		:global(html[data-ads="rsya"]) & {
+			display: flex;
+		}
+	}
+}
+</style>

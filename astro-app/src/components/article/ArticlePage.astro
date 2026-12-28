@@ -14,6 +14,7 @@ import NewsletterCard from "./NewsletterCard.astro";
 import SEOTextSection from "../sections/SEOTextSection.astro";
 import Avatar from "../ui/Avatar.astro";
 import AdSlot from "../ui/AdSlot.astro";
+import YandexRtb from "../ui/YandexRtb.astro";
 import { AD_UNITS } from "../../data/ads";
 import type { Article } from "../../types/article";
 import { jsonLd } from "../../utils/jsonLd";
@@ -128,6 +129,8 @@ const articleSchema = jsonLd({
 			</ContentBlock>
 
 			{section.api === "blog" && <AdSlot unit={AD_UNITS.afterComments} host={Astro.site?.hostname} />}
+			{/* The RSYA block also on news: blog posts and news are the text pages. */}
+			<YandexRtb host={Astro.site?.hostname} />
 
 			<Fragment slot="sidebar">
 				<AuthorCard name={article.author.name} buttonLabel={t(lang, "Профиль автора")} href={localize(lang, article.author.slug ? `/author/${article.author.slug}` : undefined)} />

@@ -45,8 +45,9 @@ const live = host === PRODUCTION_HOST;
 	// Bundled once per page however many units it has. A unit is filled when it comes near the screen:
 	// AdSense fails on units hidden by "Показать ещё". push() fills the first unprocessed `ins.adsbygoogle`,
 	// so the class goes on right before it.
+	// Readers in Russia, Belarus and Kazakhstan get YandexRtb instead (data/ads.ts).
 	const units = document.querySelectorAll<HTMLElement>(".ad-slot__unit");
-	if (units.length) {
+	if (units.length && document.documentElement.dataset.ads !== "rsya") {
 		const loader = document.createElement("script");
 		loader.async = true;
 		loader.crossOrigin = "anonymous";
@@ -72,6 +73,9 @@ const live = host === PRODUCTION_HOST;
 <style lang="less">
 .ad-slot {
 	margin-top: 30px;
+	:global(html[data-ads="rsya"]) & {
+		display: none;
+	}
 	// Space reserved up front so the text doesn't jump when the ad arrives.
 	min-height: 280px;
 	@media @tablet {
