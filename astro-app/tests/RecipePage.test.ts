@@ -106,9 +106,8 @@ describe("/recipe/[slug]", () => {
 	});
 
 	it("leaves out the rating summary when there are no reviews or star ratings", async () => {
-		const { html: empty, schema } = await renderRecipe("borscht", { reviews: [], comments: 0, ratingCount: 0 });
+		const { html: empty } = await renderRecipe("borscht", { reviews: [], comments: 0, ratingCount: 0 });
 		expect(empty).not.toContain('class="rating-summary');
-		expect(schema.aggregateRating).toBeUndefined();
 
 		const { html } = await renderRecipe("borscht");
 		expect(html).toContain('class="rating-summary');
@@ -193,15 +192,37 @@ describe("/recipe/[slug]", () => {
 		expect(schema.aggregateRating).toBeUndefined();
 	});
 
-	it("marks up no rating from the author's own stars or from reviews without stars", async () => {
-		// WP Ultimate Recipe's 5 stars and 11 comments without stars: not a reader rating.
+	it("marks up and shows the author's rating as one rating when readers gave no stars", async () => {
+		// WP Ultimate Recipe's 5 stars and 11 comments without stars.
 		const { schema, html } = await renderRecipe("borscht", { rating: 5, ratingCount: 0, comments: 11 });
 
-		expect(schema.aggregateRating).toBeUndefined();
+		expect(schema.aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 5, ratingCount: 1, bestRating: 5 });
+		expect(schema.review).toBeUndefined();
+		// The summary with bars is the readers' only.
 		expect(html).not.toContain('class="rating-summary');
 		const meta = html.match(/<div class="article-hero__meta[\s\S]*?<\/div>/)?.[0] ?? "";
 		expect(meta).toContain("11 отзывов");
-		expect(meta).not.toContain("stars");
+		expect(html).toMatch(/class="article-hero__meta[\s\S]*?class="stars[\s\S]*?<strong[^>]*>5<\/strong>/);
+	});
+
+	it("marks up readers' rating and their rated reviews, without replies", async () => {
+		const reviews = [
+			{ id: 1, name: "Аня", date: "1 мая 2024", publishedAt: "2024-05-01T10:00:00+00:00", text: "Вкусно", rating: 5 },
+			{ id: 2, name: "Автор", date: "2 мая 2024", text: "Спасибо!", rating: 5, replyTo: "Аня" },
+			{ id: 3, name: "Боря", date: "3 мая 2024", text: "Без звёзд" },
+		];
+		const { schema } = await renderRecipe("borscht", { rating: 5, ratingCount: 1, reviews });
+
+		expect(schema.aggregateRating).toMatchObject({ ratingValue: 5, ratingCount: 1 });
+		expect(schema.review).toEqual([
+			{
+				"@type": "Review",
+				author: { "@type": "Person", name: "Аня" },
+				datePublished: "2024-05-01T10:00:00+00:00",
+				reviewBody: "Вкусно",
+				reviewRating: { "@type": "Rating", ratingValue: 5, bestRating: 5 },
+			},
+		]);
 	});
 
 	it("splits the stars by the reviews' own ratings, without bars when there are none", async () => {
