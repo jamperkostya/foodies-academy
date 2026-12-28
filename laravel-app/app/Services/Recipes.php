@@ -890,7 +890,14 @@ class Recipes
     {
         $postId = $this->db->table('postmeta')->where('meta_key', 'youtube_id')->where('meta_value', $youtubeId)->value('post_id');
         if (! $postId) {
-            return [];
+            // Another channel's video, saved by videos:sync to Laravel's own database.
+            $other = DB::table('youtube_videos')->find($youtubeId);
+
+            return $other ? [
+                'uploadedAt' => $other->published_at ? Carbon::parse($other->published_at, 'UTC')->toIso8601String() : null,
+                'duration' => $this->isoDuration((string) $other->duration),
+                'thumbnail' => $other->thumbnail,
+            ] : [];
         }
         $meta = $this->db->table('postmeta')->where('post_id', $postId)
             ->whereIn('meta_key', ['youtube_published_at', 'youtube_duration', 'youtube_thumbnail'])

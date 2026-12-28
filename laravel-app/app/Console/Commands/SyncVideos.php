@@ -20,6 +20,12 @@ class SyncVideos extends Command
         }
         [$added, $updated] = $videos->sync($youtube->videos(all: ! $this->option('latest')));
         $this->info("Videos: $added added, $updated updated.");
+        // Recipes may show other channels' videos: their duration and preview for the recipe markup.
+        if ($youtube->hasApiKey() && $ids = $videos->offChannelRecipeVideos()) {
+            $found = $youtube->details($ids);
+            $videos->saveOffChannel($found);
+            $this->info('Recipe videos not on the channel: '.count($found).' of '.count($ids).' found on YouTube.');
+        }
         // New videos need pages: the site rebuilds a few minutes later. Statistics wait for the nightly build.
         if ($added > 0) {
             app(\App\Services\SiteRebuild::class)->contentChanged("$added new videos from YouTube");

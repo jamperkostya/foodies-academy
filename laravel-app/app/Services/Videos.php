@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\SitemapDate;
+use App\Support\YouTubeUrl;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -59,6 +60,36 @@ class Videos
         }
 
         return [$added, $updated];
+    }
+
+    /** YouTube IDs of published recipes' videos that aren't on the channel (no "video" post). */
+    public function offChannelRecipeVideos(): array
+    {
+        $channel = $this->db->table('postmeta')->where('meta_key', 'youtube_id')->pluck('meta_value')->flip();
+
+        return $this->db->table('postmeta as m')
+            ->join('posts as p', 'p.ID', '=', 'm.post_id')
+            ->where('p.post_type', 'recipe')
+            ->where('p.post_status', 'publish')
+            ->whereIn('m.meta_key', ['recipe_video_embed', 'video'])
+            ->pluck('m.meta_value')
+            ->map(fn ($url) => YouTubeUrl::id((string) $url))
+            ->filter(fn ($id) => $id && ! $channel->has($id))
+            ->unique()->values()->all();
+    }
+
+    /** Saves the facts of videos from YouTube::details() to Laravel's youtube_videos. */
+    public function saveOffChannel(array $videos): void
+    {
+        foreach ($videos as $video) {
+            DB::table('youtube_videos')->updateOrInsert(['id' => $video['id']], [
+                'published_at' => $video['publishedAt']->utc(),
+                'duration' => $video['duration'] ?: null,
+                'thumbnail' => $video['thumbnail'] ?: null,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]);
+        }
     }
 
     /** One page of published videos, newest first: {videos, total, page, pages}. */
