@@ -6,6 +6,8 @@ export interface Review {
 	id?: number;
 	name: string;
 	date: string;
+	// ISO date, for the structured data. Not set on a review posted just now.
+	publishedAt?: string;
 	text: string;
 	// Out of 5.
 	rating?: number;

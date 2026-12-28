@@ -29,7 +29,7 @@ class Comments
             ->where('comment_approved', '1')
             ->whereIn('comment_type', ['comment', ''])
             ->orderByDesc('comment_date')
-            ->get(['comment_ID', 'comment_parent', 'comment_author', 'comment_date', 'comment_content'])
+            ->get(['comment_ID', 'comment_parent', 'comment_author', 'comment_date', 'comment_date_gmt', 'comment_content'])
             ->keyBy('comment_ID');
         $ratings = $this->db->table('commentmeta')
             ->whereIn('comment_id', $rows->keys())
@@ -56,6 +56,8 @@ class Comments
             'id' => (int) $row->comment_ID,
             'name' => $name($row),
             'date' => Carbon::parse($row->comment_date)->locale(Lang::current())->translatedFormat(Lang::text('j F Y', 'F j, Y')),
+            // For the structured data (Review.datePublished).
+            'publishedAt' => Carbon::parse(str_starts_with($row->comment_date_gmt, '0000') ? $row->comment_date : $row->comment_date_gmt, 'UTC')->toIso8601String(),
             'text' => trim(html_entity_decode(strip_tags($row->comment_content), ENT_QUOTES | ENT_HTML5)),
             'rating' => isset($ratings[$row->comment_ID]) ? (int) $ratings[$row->comment_ID] : null,
             'replyTo' => $isReply($row) ? $name($rows[$row->comment_parent]) : null,

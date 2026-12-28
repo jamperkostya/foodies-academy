@@ -95,9 +95,23 @@ const ratingBars = ratedReviews.length
 			percent: Math.round((ratedReviews.filter((review) => review.rating === stars).length / ratedReviews.length) * 100),
 		}))
 	: [];
-// Stars only from readers' rated reviews. The rating set in WP Ultimate Recipe and reviews
-// without stars are not a rating: shown or marked up, Google treats them as fake reviews.
+// Readers' stars when their reviews carry them (the summary with bars above the reviews).
 const hasRating = (recipe.ratingCount ?? 0) > 0 && recipe.rating >= 1;
+// Without them, the rating set in WP Ultimate Recipe (recipe_rating) counts as one rating. The site
+// owner's choice: Google may take the author's own stars for self-serving reviews and drop the recipe's
+// rich result, as it did in December 2026 (commit a72f6d7). Shown in the hero as well, since Google
+// wants a marked-up rating visible on the page.
+const shownRating = recipe.rating >= 1 ? { value: recipe.rating, count: hasRating ? recipe.ratingCount! : 1 } : null;
+// Readers' reviews with stars, replies left out, as schema.org Review.
+const schemaReviews = ratedReviews
+	.filter((review) => !review.replyTo)
+	.map((review) => ({
+		"@type": "Review",
+		author: { "@type": "Person", name: review.name },
+		datePublished: review.publishedAt,
+		reviewBody: review.text,
+		reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5 },
+	}));
 
 // Two or more photos, or a video recipe: the hero cover becomes a carousel.
 const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
@@ -164,7 +178,8 @@ const recipeSchema = jsonLd({
 				contentUrl: `https://www.youtube.com/watch?v=${recipe.youtubeId}`,
 			}
 		: undefined,
-	aggregateRating: hasRating ? { "@type": "AggregateRating", ratingValue: recipe.rating, ratingCount: recipe.ratingCount } : undefined,
+	aggregateRating: shownRating ? { "@type": "AggregateRating", ratingValue: shownRating.value, ratingCount: shownRating.count, bestRating: 5 } : undefined,
+	review: schemaReviews.length ? schemaReviews : undefined,
 });
 ---
 
@@ -202,8 +217,8 @@ const recipeSchema = jsonLd({
 	>
 		{hasGallery && <RecipeGallery slot="media" title={recipe.title} photos={photos} srcsets={recipe.gallerySrcset} texts={recipe.photoTexts} youtubeId={recipe.youtubeId} adUnit={AD_UNITS.beforeComments} host={Astro.site?.hostname} />}
 		<Fragment slot="meta">
-			{/* Nobody has rated it yet: no stars, only the review count. */}
-			{hasRating && <Fragment><Stars rating={recipe.rating} /><strong>{recipe.rating}</strong></Fragment>}
+			{/* No stars from readers or the author: only the review count. */}
+			{shownRating && <Fragment><Stars rating={shownRating.value} /><strong>{shownRating.value}</strong></Fragment>}
 			{recipe.comments > 0 && <a href="#reviews" class="recipe-reviews-link">{reviewsCount}</a>}
 		</Fragment>
 	</ArticleHero>

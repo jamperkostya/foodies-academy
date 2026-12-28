@@ -151,4 +151,11 @@ class ReviewsTest extends SiteTestCase
                 ->postJson('/api/recipes/borscht/comments', ['text' => 'Ответ', 'parent' => $parent])->assertUnprocessable();
         }
     }
+
+    public function test_a_review_has_its_date_for_the_structured_data(): void
+    {
+        $this->comment($this->recipe('borscht'), 'Анна', [], 5);
+
+        $this->getJson('/api/recipes/borscht')->assertJsonPath('data.reviews.0.publishedAt', '2026-01-10T10:00:00+00:00');
+    }
 }
