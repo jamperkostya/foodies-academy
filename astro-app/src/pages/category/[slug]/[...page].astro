@@ -5,7 +5,8 @@ import SortBar from "../../../components/ui/SortBar.astro";
 import CardGrid from "../../../components/ui/CardGrid.astro";
 import RecipeCard from "../../../components/recipes/RecipeCard.astro";
 import Pagination from "../../../components/ui/Pagination.astro";
-import { pageHref, pageNumber, pageParams } from "../../../utils/pagination";
+import { pageHref, pageNumber, pageParams, PER_PAGE } from "../../../utils/pagination";
+import { recipeListJsonLd } from "../../../utils/jsonLd";
 import type { Seo } from "../../../types/seo";
 import type { Category } from "../../../types/category";
 import type { Recipe } from "../../../types/recipe";
@@ -52,6 +53,8 @@ const sortOptions = [
 	{ value: "popular", label: t(lang, "По популярности") },
 	{ value: "az", label: t(lang, "По алфавиту") },
 ];
+// The page's recipes for a carousel in Google.
+const listSchema = recipeListJsonLd(categoryRecipes.map((recipe) => new URL(localize(lang, `/recipe/${recipe.slug}`), Astro.site ?? "https://foodies.academy").href), page, PER_PAGE);
 ---
 <BaseLayout
 	seo={page === 1 ? category.seo : null}
@@ -60,6 +63,7 @@ const sortOptions = [
 	description={t(lang, "{name}: рецепты с пошаговыми фото на Foodies Academy.", { name: category.name })}
 	translations={page === 1 ? Object.fromEntries(Object.entries(category.translations ?? {}).map(([code, slug]) => [code, localize(code as Lang, `/category/${slug}`)])) : undefined}
 	breadcrumbs={[{ label: parent.label, href: parent.href }, { label: category.name }]}>
+	{listSchema && <script type="application/ld+json" is:inline set:html={listSchema} />}
 	<PageHero slot="hero" eyebrow={parent.eyebrow} description={description} html={about}>
 		<span class="page-hero__accent">{category.name}</span>
 	</PageHero>

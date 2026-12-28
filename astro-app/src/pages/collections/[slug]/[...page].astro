@@ -6,7 +6,8 @@ import RecipeCard from "../../../components/recipes/RecipeCard.astro";
 import type { RecipeCollection } from "../../../types/recipeCollection";
 import SEOTextSection from "../../../components/sections/SEOTextSection.astro";
 import Pagination from "../../../components/ui/Pagination.astro";
-import { pageHref, pageNumber, pageParams } from "../../../utils/pagination";
+import { pageHref, pageNumber, pageParams, PER_PAGE } from "../../../utils/pagination";
+import { recipeListJsonLd } from "../../../utils/jsonLd";
 import { builds, langOf, langOfRoute, localize, recipesWord, t, withLang, type Lang } from "../../../i18n";
 import { menuOf } from "../../../data/menu";
 const lang = langOf(Astro.url);
@@ -43,6 +44,8 @@ const otherLang: Lang = lang === "ru" ? "en" : "ru";
 const translations = page === 1 && menuOf(otherLang).footer.some((column) => column.items.some((item) => item.href === localize(otherLang, `/collections/${slug}`)))
 	? { [lang]: localize(lang, `/collections/${slug}`), [otherLang]: localize(otherLang, `/collections/${slug}`) }
 	: undefined;
+// The page's recipes for a carousel in Google.
+const listSchema = recipeListJsonLd(recipes.map((recipe) => new URL(localize(lang, `/recipe/${recipe.slug}`), Astro.site ?? "https://foodies.academy").href), page, PER_PAGE);
 ---
 <BaseLayout
 	title={`${heading}${page > 1 ? t(lang, " — страница {n}", { n: page }) : ""}`}
@@ -50,6 +53,7 @@ const translations = page === 1 && menuOf(otherLang).footer.some((column) => col
 	description={description}
 	image={recipes[0]?.image}
 	breadcrumbs={[{ label: t(lang, "Подборки"), href: "/collections" }, { label: collection.title }]}>
+	{listSchema && <script type="application/ld+json" is:inline set:html={listSchema} />}
 	<PageHero slot="hero" eyebrow={t(lang, "Подборка")} description={description}>
 		{collection.heading ?? <>{t(lang, "Рецепты")}{" "}<span class="page-hero__accent">{collection.title.toLowerCase()}</span></>}
 	</PageHero>

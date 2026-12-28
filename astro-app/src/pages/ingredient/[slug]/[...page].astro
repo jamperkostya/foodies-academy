@@ -19,7 +19,8 @@ interface Ingredient {
 	seo?: Seo | null;
 }
 import Pagination from "../../../components/ui/Pagination.astro";
-import { pageHref, pageNumber, pageParams } from "../../../utils/pagination";
+import { pageHref, pageNumber, pageParams, PER_PAGE } from "../../../utils/pagination";
+import { recipeListJsonLd } from "../../../utils/jsonLd";
 import { builds, langOf, langOfRoute, localize, recipesWord, t, withLang, type Lang } from "../../../i18n";
 
 const API_URL = import.meta.env.API_URL ?? "http://localhost:8000/api";
@@ -48,6 +49,8 @@ const { data: ingredient }: { data: Ingredient & { total: number; pages: number 
 const recipes = ingredient.recipes ?? [];
 
 const description = t(lang, "{n} {recipes} с ингредиентом «{name}»: самые популярные у наших читателей — первыми.", { n: ingredient.total, recipes: recipesWord(lang, ingredient.total), name: ingredient.name });
+// The page's recipes for a carousel in Google.
+const listSchema = recipeListJsonLd(recipes.map((recipe) => new URL(localize(lang, `/recipe/${recipe.slug}`), Astro.site ?? "https://foodies.academy").href), page, PER_PAGE);
 ---
 <BaseLayout
 	seo={page === 1 ? ingredient.seo : null}
@@ -57,6 +60,7 @@ const description = t(lang, "{n} {recipes} с ингредиентом «{name}�
 	description={description}
 	image={recipes[0]?.image}
 	breadcrumbs={[{ label: t(lang, "Ингредиенты") }, { label: ingredient.name }]}>
+	{listSchema && <script type="application/ld+json" is:inline set:html={listSchema} />}
 	<PageHero slot="hero" eyebrow={t(lang, "Рецепты по ингредиентам")} description={description}>
 		<span class="page-hero__accent">{ingredient.name}</span>
 	</PageHero>

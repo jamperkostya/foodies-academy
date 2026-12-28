@@ -51,4 +51,11 @@ describe("/collections", () => {
 		expect(html).toContain('<a href="/collections/s-kuricey" class="collection-card"');
 		expect(html).toContain('<meta property="og:image" content="https://img.test/a.jpg">');
 	});
+	it("marks up its recipes as an ItemList, nothing without recipes", async () => {
+		const html = await render({ title: "С курицей", recipes: [{ id: 1, slug: "kurica", title: "Курица", image: "/a.jpg", categories: {}, ingredients: [], views: { count: 0, short: "0" }, likes: { count: 0, short: "0" } }] });
+		expect(html).toContain('"@type":"ItemList"');
+		expect(html).toContain('{"@type":"ListItem","position":1,"url":"https://foodies.academy/recipe/kurica"}');
+
+		expect(await render({ title: "Пусто" })).not.toContain('"ItemList"');
+	});
 });

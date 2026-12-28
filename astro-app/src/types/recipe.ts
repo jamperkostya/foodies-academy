@@ -72,6 +72,8 @@ export interface Recipe {
   publishedAt?: string; // ISO date of publication, only in GET /api/recipes/{slug}: datePublished
   updatedAt?: string; // ISO date of the last change, only in GET /api/recipes/{slug}: dateModified
   videoUploadedAt?: string | null; // the video's YouTube date, only in GET /api/recipes/{slug}: uploadDate
+  videoDuration?: string | null; // ISO 8601, "PT7M8S"; null when the video isn't on the channel
+  videoThumbnail?: string | null; // the largest YouTube preview; null when the video isn't on the channel
   focusKeyword?: string; // Yoast SEO focus keyword, "" when not set, only in GET /api/recipes/{slug}
   comments: number;
   views: Counter;
