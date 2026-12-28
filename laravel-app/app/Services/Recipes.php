@@ -512,9 +512,13 @@ class Recipes
         }
         $recipe = $this->original($post);
         $recipe = $found ? $this->translate($recipe, $post, $found['id']) : $recipe;
-        // The video's own upload date from the YouTube sync: Google compares uploadDate with YouTube's,
-        // and the recipe's last change moved with every edit. Null when the video isn't synced.
-        $recipe['videoUploadedAt'] = $recipe['youtubeId'] ? $this->videoUploadedAt($recipe['youtubeId']) : null;
+        // The video's own facts from the YouTube sync, for VideoObject: Google compares uploadDate with
+        // YouTube's (the recipe's last change moved with every edit). Null when the video isn't on the channel.
+        $video = $recipe['youtubeId'] ? $this->syncedVideo($recipe['youtubeId']) : [];
+        $recipe['videoUploadedAt'] = $video['uploadedAt'] ?? null;
+        $recipe['videoDuration'] = $video['duration'] ?? null;
+        // The largest preview YouTube has: not every video has maxresdefault.jpg.
+        $recipe['videoThumbnail'] = $video['thumbnail'] ?? null;
 
         return $recipe;
     }
@@ -881,14 +885,33 @@ class Recipes
             ->all();
     }
 
-    private function videoUploadedAt(string $youtubeId): ?string
+    /** Upload date, ISO 8601 duration and preview of a channel video saved by videos:sync. */
+    private function syncedVideo(string $youtubeId): array
     {
-        $date = $this->db->table('postmeta as id')
-            ->join('postmeta as date', fn ($join) => $join->on('date.post_id', '=', 'id.post_id')->where('date.meta_key', 'youtube_published_at'))
-            ->where('id.meta_key', 'youtube_id')
-            ->where('id.meta_value', $youtubeId)
-            ->value('date.meta_value');
+        $postId = $this->db->table('postmeta')->where('meta_key', 'youtube_id')->where('meta_value', $youtubeId)->value('post_id');
+        if (! $postId) {
+            return [];
+        }
+        $meta = $this->db->table('postmeta')->where('post_id', $postId)
+            ->whereIn('meta_key', ['youtube_published_at', 'youtube_duration', 'youtube_thumbnail'])
+            ->pluck('meta_value', 'meta_key');
+        $date = $meta['youtube_published_at'] ?? '';
 
-        return $date ? Carbon::parse($date)->utc()->toIso8601String() : null;
+        return [
+            'uploadedAt' => $date ? Carbon::parse($date)->utc()->toIso8601String() : null,
+            'duration' => $this->isoDuration((string) ($meta['youtube_duration'] ?? '')),
+            'thumbnail' => ($meta['youtube_thumbnail'] ?? '') ?: null,
+        ];
+    }
+
+    // "1:02:05" / "7:08" (as videos:sync saves it) → "PT1H2M5S" / "PT7M8S".
+    private function isoDuration(string $clock): ?string
+    {
+        if (! preg_match('/^(?:(\d+):)?(\d+):(\d{2})$/', $clock, $m)) {
+            return null;
+        }
+        [$h, $min, $s] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+
+        return 'PT'.($h ? "{$h}H" : '').($min ? "{$min}M" : '').($s || ! ($h || $min) ? "{$s}S" : '');
     }
 }

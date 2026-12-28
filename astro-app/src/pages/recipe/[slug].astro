@@ -78,6 +78,16 @@ const steps = recipe.steps.map((step, i) => ({
 	group: step.group && step.group !== recipe.steps[i - 1]?.group ? step.group : undefined,
 }));
 
+// Steps under their group headings become HowToSection, ungrouped ones stay plain HowToStep.
+const schemaInstructions = recipe.steps.reduce<Record<string, unknown>[]>((items, step, i) => {
+	const howToStep = { "@type": "HowToStep", text: step.text };
+	const last = items.at(-1) as { itemListElement?: unknown[] } | undefined;
+	if (!step.group) items.push(howToStep);
+	else if (step.group === recipe.steps[i - 1]?.group && last?.itemListElement) last.itemListElement.push(howToStep);
+	else items.push({ "@type": "HowToSection", name: step.group, itemListElement: [howToStep] });
+	return items;
+}, []);
+
 // Only what is filled in WordPress is shown.
 const quickFacts = [
 	{ icon: "clock", size: 16, value: recipe.prepTime, label: t(lang, "Подготовка") },
@@ -146,22 +156,25 @@ const recipeSchema = jsonLd({
 	recipeCuisine: country,
 	// Google takes prepTime and cookTime only together.
 	...(recipe.prepMinutes && recipe.cookMinutes ? { prepTime: `PT${recipe.prepMinutes}M`, cookTime: `PT${recipe.cookMinutes}M` } : {}),
-	totalTime: `PT${recipe.minutes}M`,
+	// No time in WordPress: nothing rather than "PT0M", which Google flags as invalid.
+	totalTime: recipe.minutes > 0 ? `PT${recipe.minutes}M` : undefined,
 	recipeYield: `${servings} ${pluralOf(lang, servings, [t(lang, "порция"), t(lang, "порции"), t(lang, "порций")])}`,
 	nutrition: recipe.calories ? { "@type": "NutritionInformation", calories: t(lang, "{n} ккал", { n: recipe.calories }) } : undefined,
 	recipeIngredient: recipe.ingredients.map((item) => [item.amount, item.unit, item.name, item.notes].filter(Boolean).join(" ")),
-	recipeInstructions: steps.map((step) => ({ "@type": "HowToStep", text: step.text })),
+	recipeInstructions: schemaInstructions,
 	keywords: keywords.length ? keywords.join(", ") : undefined,
 	video: recipe.youtubeId
 		? {
 				"@type": "VideoObject",
 				name: recipe.title,
 				description: schemaDescription,
-				thumbnailUrl: [`https://i.ytimg.com/vi/${recipe.youtubeId}/hqdefault.jpg`],
+				// maxresdefault.jpg from the channel sync; hqdefault.jpg exists for every video.
+				thumbnailUrl: [recipe.videoThumbnail ?? `https://i.ytimg.com/vi/${recipe.youtubeId}/hqdefault.jpg`],
 				// YouTube's date; the recipe's publication when the video isn't synced from the channel.
 				uploadDate: recipe.videoUploadedAt ?? recipe.publishedAt,
+				duration: recipe.videoDuration ?? undefined,
+				// No contentUrl: it is for the video file itself, and YouTube gives none.
 				embedUrl: `https://www.youtube.com/embed/${recipe.youtubeId}`,
-				contentUrl: `https://www.youtube.com/watch?v=${recipe.youtubeId}`,
 			}
 		: undefined,
 	aggregateRating: hasRating ? { "@type": "AggregateRating", ratingValue: recipe.rating, ratingCount: recipe.ratingCount } : undefined,

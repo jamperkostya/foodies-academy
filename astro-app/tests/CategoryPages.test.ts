@@ -98,6 +98,16 @@ describe("/category/[slug]", () => {
 		expect(html).toMatch(/href="\/kitchens"[^>]*>Кухни мира</);
 	});
 
+	it("marks up the page's recipes as an ItemList, positions continuing from the earlier pages", async () => {
+		const html = await (await AstroContainer.create()).renderToString(CategoryPage, { params: { slug: france.slug, page: "page/2" } });
+		const list = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((data) => data["@type"] === "ItemList");
+
+		expect(list.itemListElement).toEqual([
+			{ "@type": "ListItem", position: 25, url: "https://foodies.academy/recipe/ratatouille" },
+			{ "@type": "ListItem", position: 26, url: "https://foodies.academy/recipe/onion-soup" },
+		]);
+	});
+
 	it("links the pages and loads the next one with 'Показать ещё'", async () => {
 		const html = await (await AstroContainer.create()).renderToString(CategoryPage, { params: { slug: france.slug, page: "page/2" } });
 		const base = `/category/${france.slug}`;

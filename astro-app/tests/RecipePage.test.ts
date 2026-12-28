@@ -115,20 +115,32 @@ describe("/recipe/[slug]", () => {
 	});
 
 	it("describes the video recipe's video with its YouTube upload date", async () => {
-		const { schema } = await renderRecipe("borscht", { youtubeId: "H89sF9Kdw_4", updatedAt: "2026-03-01T10:00:00+00:00", videoUploadedAt: "2022-04-01T06:00:00+00:00" });
+		const { schema } = await renderRecipe("borscht", {
+			youtubeId: "H89sF9Kdw_4",
+			updatedAt: "2026-03-01T10:00:00+00:00",
+			videoUploadedAt: "2022-04-01T06:00:00+00:00",
+			videoDuration: "PT7M8S",
+			videoThumbnail: "https://i.ytimg.com/vi/H89sF9Kdw_4/maxresdefault.jpg",
+		});
 
 		expect(schema.video).toMatchObject({
 			"@type": "VideoObject",
 			name: apiRecipe.title,
-			thumbnailUrl: ["https://i.ytimg.com/vi/H89sF9Kdw_4/hqdefault.jpg"],
+			thumbnailUrl: ["https://i.ytimg.com/vi/H89sF9Kdw_4/maxresdefault.jpg"],
 			uploadDate: "2022-04-01T06:00:00+00:00",
+			duration: "PT7M8S",
 			embedUrl: "https://www.youtube.com/embed/H89sF9Kdw_4",
 		});
 		expect(schema.video.description).toBeTruthy();
+		// A YouTube page is not the video file contentUrl is for.
+		expect(schema.video.contentUrl).toBeUndefined();
 
 		// Not synced from the channel: the recipe's publication, never its last edit.
 		const { schema: unsynced } = await renderRecipe("borscht", { youtubeId: "H89sF9Kdw_4", updatedAt: "2026-03-01T10:00:00+00:00", publishedAt: "2019-07-20T09:00:00+00:00", videoUploadedAt: null });
 		expect(unsynced.video.uploadDate).toBe("2019-07-20T09:00:00+00:00");
+		// Not on the channel: hqdefault.jpg, which every video has, and no duration.
+		expect(unsynced.video.thumbnailUrl).toEqual(["https://i.ytimg.com/vi/H89sF9Kdw_4/hqdefault.jpg"]);
+		expect(unsynced.video.duration).toBeUndefined();
 
 		const { schema: plain } = await renderRecipe("borscht", { youtubeId: null });
 		expect(plain.video).toBeUndefined();
@@ -304,7 +316,33 @@ describe("/recipe/[slug]", () => {
 		expect(schema).toMatchObject({ recipeCategory: "Супы", recipeCuisine: "Украина" });
 		expect(schema.aggregateRating).toMatchObject({ ratingValue: recipe.rating, ratingCount: recipe.ratingCount });
 		expect(schema.recipeIngredient.length).toBeGreaterThan(0);
-		expect(schema.recipeInstructions[0]).toMatchObject({ "@type": "HowToStep" });
+	});
+
+	it("marks up grouped steps as HowToSection, ungrouped ones as HowToStep", async () => {
+		const { schema } = await renderRecipe("borscht");
+		expect(schema.recipeInstructions).toEqual([
+			{
+				"@type": "HowToSection",
+				name: "Бульон",
+				itemListElement: [
+					{ "@type": "HowToStep", text: "Сварить бульон." },
+					{ "@type": "HowToStep", text: "Снять пену." },
+				],
+			},
+			{ "@type": "HowToSection", name: "Зажарка", itemListElement: [{ "@type": "HowToStep", text: "Обжарить свёклу." }] },
+		]);
+
+		const { schema: plain } = await renderRecipe("borscht", { steps: [{ text: "Сварить." }, { text: "Подать." }] });
+		expect(plain.recipeInstructions).toEqual([
+			{ "@type": "HowToStep", text: "Сварить." },
+			{ "@type": "HowToStep", text: "Подать." },
+		]);
+	});
+
+	it("leaves out totalTime when WordPress has no time, instead of PT0M", async () => {
+		const { schema } = await renderRecipe("borscht", { minutes: 0, prepMinutes: 0, cookMinutes: 0 });
+		expect(schema.totalTime).toBeUndefined();
+		expect(schema.prepTime).toBeUndefined();
 	});
 
 	it("shows recipe_description under the title, nothing when it is empty", async () => {
