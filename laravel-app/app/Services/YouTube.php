@@ -47,6 +47,12 @@ class YouTube
             $token = $page['nextPageToken'] ?? null;
         } while ($all && $token);
 
+        return $this->details($ids);
+    }
+
+    /** Any videos by their ID, the channel's or not (Data API; needs the key). Unknown or private IDs are left out. */
+    public function details(array $ids): array
+    {
         $videos = [];
         foreach (array_chunk($ids, 50) as $chunk) {
             $items = $this->api('videos', ['part' => 'snippet,statistics,contentDetails', 'id' => implode(',', $chunk)])['items'] ?? [];

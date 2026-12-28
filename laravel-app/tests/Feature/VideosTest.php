@@ -123,4 +123,35 @@ XML;
             ->assertJsonPath('data.reviews.0.name', 'Анна');
         $this->getJson('/api/videos/nope')->assertNotFound();
     }
+
+    public function test_recipe_videos_of_other_channels_get_their_duration_and_preview(): void
+    {
+        config(['services.youtube.key' => 'key']);
+        $this->recipe('borscht', [], ['recipe_video_embed' => 'https://www.youtube.com/watch?v=otherVideo1']);
+        $this->recipe('soup', [], ['recipe_video_embed' => 'https://youtu.be/channelVid1']);
+        $this->recipe('draft', ['post_status' => 'draft'], ['recipe_video_embed' => 'https://youtu.be/draftVideo1']);
+        $video = fn (string $id, string $duration, array $thumbs) => [
+            'id' => $id, 'snippet' => ['title' => $id, 'description' => '', 'publishedAt' => '2019-05-01T08:00:00Z', 'thumbnails' => $thumbs],
+            'statistics' => [], 'contentDetails' => ['duration' => $duration],
+        ];
+        Http::fake([
+            'www.googleapis.com/youtube/v3/channels*' => Http::response(['items' => [['contentDetails' => ['relatedPlaylists' => ['uploads' => 'UU1']]]]]),
+            'www.googleapis.com/youtube/v3/playlistItems*' => Http::response(['items' => [['contentDetails' => ['videoId' => 'channelVid1']]]]),
+            'www.googleapis.com/youtube/v3/videos*' => Http::sequence()
+                ->push(['items' => [$video('channelVid1', 'PT3M', ['maxres' => ['url' => 'https://i.ytimg.com/vi/channelVid1/maxresdefault.jpg']])]])
+                // Another channel's video without maxres: the largest preview it has.
+                ->push(['items' => [$video('otherVideo1', 'PT1H2M5S', ['high' => ['url' => 'https://i.ytimg.com/vi/otherVideo1/hqdefault.jpg']])]]),
+        ]);
+
+        $this->artisan('videos:sync')->expectsOutputToContain('1 of 1 found')->assertSuccessful();
+
+        // Only the published recipe's video that isn't on the channel was asked for.
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'id=otherVideo1'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'draftVideo1'));
+        $this->getJson('/api/recipes/borscht')
+            ->assertJsonPath('data.videoUploadedAt', '2019-05-01T08:00:00+00:00')
+            ->assertJsonPath('data.videoDuration', 'PT1H2M5S')
+            ->assertJsonPath('data.videoThumbnail', 'https://i.ytimg.com/vi/otherVideo1/hqdefault.jpg');
+        $this->getJson('/api/recipes/soup')->assertJsonPath('data.videoDuration', 'PT3M');
+    }
 }
