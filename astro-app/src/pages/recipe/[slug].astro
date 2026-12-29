@@ -26,7 +26,7 @@ import { AD_UNITS } from "../../data/ads";
 
 import type { Recipe } from "../../types/recipe";
 import type { Review } from "../../types/review";
-import { jsonLd } from "../../utils/jsonLd";
+import { jsonLd, stepName } from "../../utils/jsonLd";
 import { recipeDescription } from "../../utils/recipeDescription";
 import { builds, langOf, langOfRoute, LOCALES, localize, pluralOf, recipesWord, t, withLang, type Lang } from "../../i18n";
 const lang = langOf(Astro.url);
@@ -78,13 +78,23 @@ const steps = recipe.steps.map((step, i) => ({
 	group: step.group && step.group !== recipe.steps[i - 1]?.group ? step.group : undefined,
 }));
 
+// Two or more photos, or a video recipe: the hero cover becomes a carousel.
+const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
+const hasGallery = photos.length > 1 || Boolean(recipe.youtubeId);
+// Google wants recipe images of 1200px and more: the originals, not the carousel's 601px size.
+const schemaPhotos = recipe.galleryLarge?.length ? recipe.galleryLarge : photos;
+
 // Steps under their group headings become HowToSection, ungrouped ones stay plain HowToStep.
+// Google wants a name, a url and an image on every step: the url leads to the step's anchor
+// (StepList), and with no step photos in WordPress the image is the recipe's cover.
+const pageUrl = new URL(localize(lang, `/recipe/${recipe.slug}`), Astro.site ?? "https://foodies.academy").href;
+let groupCount = 0;
 const schemaInstructions = recipe.steps.reduce<Record<string, unknown>[]>((items, step, i) => {
-	const howToStep = { "@type": "HowToStep", text: step.text };
+	const howToStep = { "@type": "HowToStep", name: stepName(step.text), text: step.text, url: `${pageUrl}#step-${i + 1}`, image: schemaPhotos[0] };
 	const last = items.at(-1) as { itemListElement?: unknown[] } | undefined;
 	if (!step.group) items.push(howToStep);
 	else if (step.group === recipe.steps[i - 1]?.group && last?.itemListElement) last.itemListElement.push(howToStep);
-	else items.push({ "@type": "HowToSection", name: step.group, itemListElement: [howToStep] });
+	else items.push({ "@type": "HowToSection", name: step.group, url: `${pageUrl}#step-group-${++groupCount}`, itemListElement: [howToStep] });
 	return items;
 }, []);
 
@@ -123,11 +133,6 @@ const schemaReviews = ratedReviews
 		reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5 },
 	}));
 
-// Two or more photos, or a video recipe: the hero cover becomes a carousel.
-const photos = recipe.gallery?.length ? recipe.gallery : [recipe.image];
-const hasGallery = photos.length > 1 || Boolean(recipe.youtubeId);
-// Google wants recipe images of 1200px and more: the originals, not the carousel's 601px size.
-const schemaPhotos = recipe.galleryLarge?.length ? recipe.galleryLarge : photos;
 
 // "Обновлено" only for a recipe edited after the day it was published.
 const DAY = 24 * 60 * 60 * 1000;
@@ -292,7 +297,7 @@ const recipeSchema = jsonLd({
 
 			<ContentBlock title={t(lang, "Приготовление")} id="instructions">
 				<span slot="hint" id="stepsProgress">{t(lang, "{done} из {total} шагов", { done: 0, total: steps.length })}</span>
-				<StepList steps={steps} progressId="stepsProgress" />
+				<StepList steps={steps} progressId="stepsProgress" anchors />
 			</ContentBlock>
 
 			{recipe.tip && (

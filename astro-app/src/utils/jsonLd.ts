@@ -14,3 +14,11 @@ export const recipeListJsonLd = (urls: string[], page: number, perPage: number) 
 				itemListElement: urls.map((url, i) => ({ "@type": "ListItem", position: (page - 1) * perPage + i + 1, url })),
 			})
 		: "";
+
+/** A step's short name for HowToStep: its first sentence, cut at a word under 80 characters. */
+export const stepName = (text: string) => {
+	const sentence = text.trim().split(/(?<=[.!?…])\s/)[0];
+	if (sentence.length <= 80) return sentence;
+	const cut = sentence.slice(0, 80);
+	return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : 80).replace(/[\s,;:—-]+$/, "")}…`;
+};
