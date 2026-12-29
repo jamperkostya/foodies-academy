@@ -340,24 +340,37 @@ describe("/recipe/[slug]", () => {
 	});
 
 	it("marks up grouped steps as HowToSection, ungrouped ones as HowToStep", async () => {
-		const { schema } = await renderRecipe("borscht");
+		const { schema, html } = await renderRecipe("borscht", { galleryLarge: ["https://foodies.academy/big.jpg"] });
+		const step = (n: number, text: string) => ({
+			"@type": "HowToStep",
+			name: text,
+			text,
+			url: `https://foodies.academy/recipe/borscht#step-${n}`,
+			image: "https://foodies.academy/big.jpg",
+		});
 		expect(schema.recipeInstructions).toEqual([
 			{
 				"@type": "HowToSection",
 				name: "Бульон",
-				itemListElement: [
-					{ "@type": "HowToStep", text: "Сварить бульон." },
-					{ "@type": "HowToStep", text: "Снять пену." },
-				],
+				url: "https://foodies.academy/recipe/borscht#step-group-1",
+				itemListElement: [step(1, "Сварить бульон."), step(2, "Снять пену.")],
 			},
-			{ "@type": "HowToSection", name: "Зажарка", itemListElement: [{ "@type": "HowToStep", text: "Обжарить свёклу." }] },
+			{ "@type": "HowToSection", name: "Зажарка", url: "https://foodies.academy/recipe/borscht#step-group-2", itemListElement: [step(3, "Обжарить свёклу.")] },
 		]);
+		// The urls lead to the page's own steps and group headings.
+		expect(html).toMatch(/<li class="step-list__group"[^>]*id="step-group-2"[^>]*>Зажарка/);
+		expect(html).toMatch(/<li class="step-list__item[^"]*"[^>]*id="step-3"/);
 
-		const { schema: plain } = await renderRecipe("borscht", { steps: [{ text: "Сварить." }, { text: "Подать." }] });
-		expect(plain.recipeInstructions).toEqual([
-			{ "@type": "HowToStep", text: "Сварить." },
-			{ "@type": "HowToStep", text: "Подать." },
-		]);
+		const { schema: plain } = await renderRecipe("borscht", { steps: [{ text: "Сварить." }, { text: "Подать." }], galleryLarge: ["https://foodies.academy/big.jpg"] });
+		expect(plain.recipeInstructions).toEqual([step(1, "Сварить."), step(2, "Подать.")]);
+	});
+
+	it("names a long step by its first sentence, cut at a word", async () => {
+		const long = "Курицу нарезать очень тонкими полосками поперёк волокон, чтобы она готовилась буквально за одну минуту на сильном огне.";
+		const { schema } = await renderRecipe("borscht", { steps: [{ text: "Лапшу запарить. Откинуть на дуршлаг." }, { text: long }] });
+		expect(schema.recipeInstructions[0].name).toBe("Лапшу запарить.");
+		expect(schema.recipeInstructions[1].name).toBe("Курицу нарезать очень тонкими полосками поперёк волокон, чтобы она готовилась…");
+		expect(schema.recipeInstructions[1].name.length).toBeLessThanOrEqual(81);
 	});
 
 	it("leaves out totalTime when WordPress has no time, instead of PT0M", async () => {

@@ -13,15 +13,19 @@ interface Step {
 interface Props {
 	steps: Step[];
 	progressId?: string;
+	// Ids "step-N" and "step-group-N", the targets of the recipe markup's HowToStep urls.
+	anchors?: boolean;
 }
 
-const { steps, progressId } = Astro.props;
+const { steps, progressId, anchors } = Astro.props;
+// Groups numbered in order, for their ids.
+const groupNumbers = steps.reduce<number[]>((numbers, step) => [...numbers, (numbers.at(-1) ?? 0) + (step.group ? 1 : 0)], []);
 ---
 <ol class:list={["step-list", { "step-list--checkable": progressId }]} data-progress-id={progressId}>
-	{steps.map((step) => (
+	{steps.map((step, i) => (
 		<Fragment>
-			{step.group && <li class="step-list__group">{step.group}</li>}
-			<li class="step-list__item flex gap-10">
+			{step.group && <li class="step-list__group" id={anchors ? `step-group-${groupNumbers[i]}` : undefined}>{step.group}</li>}
+			<li class="step-list__item flex gap-10" id={anchors ? `step-${i + 1}` : undefined}>
 				<p class="step-list__text">
 					{step.title && <strong>{step.title}</strong>} {linkify(step.text).map((part) =>
 						part.href
