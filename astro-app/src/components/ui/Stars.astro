@@ -26,6 +26,9 @@ const percent = Math.max(0, Math.min(100, (rating / MAX) * 100));
 .stars {
 	position: relative;
 	display: inline-flex;
+	// Next to text that wraps (a card's countries), Firefox shrinks the block below its stars:
+	// the fill, a share of its width, then stops short of the fifth star.
+	flex-shrink: 0;
 
 	&__track,
 	&__fill {
