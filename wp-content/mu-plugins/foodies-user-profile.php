@@ -5,7 +5,8 @@
  *              in "{prefix}user_avatar", left by the old theme's avatar plugin (not installed any more)
  *              and read by Laravel for author cards; WordPress shows it instead of Gravatar everywhere
  *              in the admin. The bio ("description") gets the visual editor; the site shows it as HTML.
- *              Yoast counts recipes, news, videos and lifehacks as the author's posts.
+ *              Yoast counts recipes, news, videos and lifehacks as the author's posts. The English
+ *              author page has its own bio, SEO title and description fields.
  */
 
 if (!defined('ABSPATH')) {
@@ -150,3 +151,45 @@ add_action('edit_user_profile_update', $foodies_save_avatar);
 add_filter('wpseo_author_archive_post_types', function (array $types): array {
 	return array_values(array_unique(array_merge($types, ['recipe', 'news', 'video', 'lifehack'])));
 });
+
+// Users have no Polylang translations: the author page's English bio, title and description are
+// the profile's own fields (Laravel's Authors::ENGLISH_FIELDS).
+$foodies_english_fields = function (WP_User $user) {
+	?>
+	<h2>English version</h2>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th><label for="foodies_seo_title_en">SEO title</label></th>
+			<td><input type="text" class="large-text" name="foodies_seo_title_en" id="foodies_seo_title_en" value="<?php echo esc_attr(get_user_meta($user->ID, 'foodies_seo_title_en', true)); ?>"></td>
+		</tr>
+		<tr>
+			<th><label for="foodies_seo_description_en">SEO description</label></th>
+			<td><textarea class="large-text" rows="3" name="foodies_seo_description_en" id="foodies_seo_description_en"><?php echo esc_textarea(get_user_meta($user->ID, 'foodies_seo_description_en', true)); ?></textarea></td>
+		</tr>
+		<tr>
+			<th><label for="foodies_description_en">Biography</label></th>
+			<td><?php
+			wp_editor((string) get_user_meta($user->ID, 'foodies_description_en', true), 'foodies_description_en', [
+				'textarea_rows' => 10,
+				'media_buttons' => false,
+				'teeny' => true,
+			]);
+			?></td>
+		</tr>
+	</table>
+	<?php
+};
+add_action('show_user_profile', $foodies_english_fields);
+add_action('edit_user_profile', $foodies_english_fields);
+
+$foodies_save_english_fields = function (int $user_id) {
+	// The profile form's own nonce is checked by WordPress before this action.
+	if (!current_user_can('edit_user', $user_id) || !isset($_POST['foodies_seo_title_en'])) {
+		return;
+	}
+	update_user_meta($user_id, 'foodies_seo_title_en', sanitize_text_field(wp_unslash($_POST['foodies_seo_title_en'])));
+	update_user_meta($user_id, 'foodies_seo_description_en', sanitize_textarea_field(wp_unslash($_POST['foodies_seo_description_en'] ?? '')));
+	update_user_meta($user_id, 'foodies_description_en', wp_kses_post(wp_unslash($_POST['foodies_description_en'] ?? '')));
+};
+add_action('personal_options_update', $foodies_save_english_fields);
+add_action('edit_user_profile_update', $foodies_save_english_fields);

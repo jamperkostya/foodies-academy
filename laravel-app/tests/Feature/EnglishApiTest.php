@@ -167,4 +167,30 @@ class EnglishApiTest extends SiteTestCase
         $this->postJson('/api/auth/register', $data)->assertUnprocessable()->assertJsonPath('message', 'Заполните поле «Имя». (и ещё 1 ошибка)');
         $this->postJson('/api/auth/register?lang=en', $data)->assertUnprocessable()->assertJsonPath('message', 'The name field is required. (and 1 more error)');
     }
+
+    public function test_an_english_author_page_has_the_profiles_english_bio_and_seo(): void
+    {
+        $author = $this->user('oleg', 'Олег');
+        $this->site()->table('posts')->where('ID', $this->ru)->update(['post_author' => $author]);
+        $this->site()->table('usermeta')->insert([
+            ['user_id' => $author, 'meta_key' => 'description', 'meta_value' => '<p>Шеф.</p>'],
+            ['user_id' => $author, 'meta_key' => 'foodies_description_en', 'meta_value' => '<p>A chef.</p>'],
+            ['user_id' => $author, 'meta_key' => 'foodies_seo_title_en', 'meta_value' => 'Oleg, chef &amp; author'],
+            ['user_id' => $author, 'meta_key' => 'foodies_seo_description_en', 'meta_value' => 'Recipes by Oleg.'],
+        ]);
+
+        $en = $this->getJson('/api/authors/oleg?lang=en')->assertOk()->json('data');
+        $this->assertSame('<p>A chef.</p>', $en['bio']);
+        $this->assertSame(['Oleg, chef & author', 'Recipes by Oleg.', true], [$en['seo']['title'], $en['seo']['description'], $en['seo']['index']]);
+        $this->assertSame('<p>Шеф.</p>', $this->getJson('/api/authors/oleg')->json('data.bio'));
+    }
+
+    public function test_an_english_author_page_without_english_fields_has_no_bio_or_seo(): void
+    {
+        $author = $this->user('oleg', 'Олег');
+        $this->site()->table('posts')->where('ID', $this->ru)->update(['post_author' => $author]);
+        $this->site()->table('usermeta')->insert(['user_id' => $author, 'meta_key' => 'description', 'meta_value' => '<p>Шеф.</p>']);
+
+        $this->getJson('/api/authors/oleg?lang=en')->assertJsonPath('data.bio', '')->assertJsonPath('data.seo', null);
+    }
 }
