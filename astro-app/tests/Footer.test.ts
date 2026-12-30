@@ -70,4 +70,9 @@ describe("Footer", () => {
 		const bottom = html.slice(html.indexOf('class="footer__bottom"'));
 		expect(bottom).toMatch(/Мы в других странах:\s*<a href="https:\/\/foodies-academy\.cz"[^>]*hreflang="cs"[^>]*>Чехия<\/a>/);
 	});
+
+	it("credits the site's developer", () => {
+		const bottom = html.slice(html.indexOf('class="footer__bottom"'));
+		expect(bottom).toMatch(/Разработка сайта:\s*<a href="https:\/\/artit\.com\.ua"[^>]*>ArtIT<\/a>/);
+	});
 });
