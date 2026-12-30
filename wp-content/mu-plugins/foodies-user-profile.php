@@ -5,6 +5,7 @@
  *              in "{prefix}user_avatar", left by the old theme's avatar plugin (not installed any more)
  *              and read by Laravel for author cards; WordPress shows it instead of Gravatar everywhere
  *              in the admin. The bio ("description") gets the visual editor; the site shows it as HTML.
+ *              Yoast counts recipes, news, videos and lifehacks as the author's posts.
  */
 
 if (!defined('ABSPATH')) {
@@ -143,3 +144,9 @@ $foodies_save_avatar = function (int $user_id) {
 };
 add_action('personal_options_update', $foodies_save_avatar);
 add_action('edit_user_profile_update', $foodies_save_avatar);
+
+// Yoast's "noindex authors without posts" counts only blog posts, so authors of hundreds of recipes
+// got noindex on their pages.
+add_filter('wpseo_author_archive_post_types', function (array $types): array {
+	return array_values(array_unique(array_merge($types, ['recipe', 'news', 'video', 'lifehack'])));
+});
