@@ -71,6 +71,20 @@ const { html, class: className } = Astro.props;
 		height: auto;
 		border-radius: var(--border-radius-25);
 	}
+	// YouTube block of the editor (WpHtml::embeds).
+	:global(.wp-video iframe) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		height: auto;
+		border: 0;
+		border-radius: var(--border-radius-25);
+	}
+	:global(.wp-video figcaption) {
+		margin-top: 8px;
+		font-size: 15px;
+		color: var(--color-grey);
+	}
 	:global(strong) {
 		color: var(--color-black);
 	}
