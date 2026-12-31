@@ -24,10 +24,11 @@ const featuredImage = featured?.image || "https://foodies.academy/wp-content/upl
 			{listNews.map((item) => (
 				<a href={localize(lang, `/news/${item.slug}`)} class="news__item">
 					<div class="news__content">
-						<div class="news__tags">
-							<span class="news__category">{item.category}</span>
-							{item.tags.map((tag) => <span class="news__tag">{tag}</span>)}
-						</div>
+						{item.tags.length > 0 && (
+							<div class="news__tags">
+								{item.tags.map((tag) => <span class="news__tag">{tag}</span>)}
+							</div>
+						)}
 						<h3 class="news__title">{item.title}</h3>
 						<p class="news__desc">{item.excerpt}</p>
 					</div>
@@ -40,10 +41,11 @@ const featuredImage = featured?.image || "https://foodies.academy/wp-content/upl
 					<img class="news__img" src={featuredImage} alt={featured.title} width="800" height="500" loading="lazy" decoding="async" />
 				</div>
 				<div class="news__content">
-					<div class="news__tags">
-						<span class="news__category">{featured.category}</span>
-						{featured.tags.map((tag) => <span class="news__tag">{tag}</span>)}
-					</div>
+					{featured.tags.length > 0 && (
+						<div class="news__tags">
+							{featured.tags.map((tag) => <span class="news__tag">{tag}</span>)}
+						</div>
+					)}
 					<h3 class="news__title">{featured.title}</h3>
 					<p class="news__desc">{featured.excerpt}</p>
 				</div>
@@ -55,11 +57,12 @@ const featuredImage = featured?.image || "https://foodies.academy/wp-content/upl
 <style lang="less">
 .news {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	// minmax(0, …): a long word or link in an excerpt must not widen the column past the screen.
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	align-items: stretch;
 	gap: 40px;
 	@media (max-width: 860px) {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
@@ -141,24 +144,17 @@ const featuredImage = featured?.image || "https://foodies.academy/wp-content/upl
 	display: grid;
 	gap: 10px;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .news__tags {
 	display: flex;
-	gap: 20px;
+	flex-wrap: wrap;
+	gap: 6px 20px;
 	font-weight: 300;
 	font-size: 14px;
 	line-height: 17px;
 	opacity: 0.5;
-}
-
-.news__category {
-	font-weight: 700;
-	&::after {
-		content: '';
-		border-right: var(--border-width) solid var(--color-black-50);
-		margin-left: 20px;
-	}
 }
 
 .news__title {

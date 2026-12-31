@@ -93,3 +93,15 @@ describe("/author/[slug]", () => {
 		expect(html).not.toContain("средний рейтинг");
 	});
 });
+
+describe("Author bio styles", () => {
+	// The bio's own h2 at the site's 36px made a long word wider than a phone, and the page scrolled sideways.
+	it("give the bio's headings a smaller size and let long words wrap", async () => {
+		const { readFileSync } = await import("node:fs");
+		const source = readFileSync(new URL("../src/pages/author/[slug]/[...page].astro", import.meta.url), "utf8");
+		const bio = source.slice(source.indexOf(".author-bio {"), source.indexOf(".author-tabs {"));
+
+		expect(bio).toContain("overflow-wrap: anywhere");
+		expect(bio).toMatch(/:global\(h2\) \{\s*font-size: 26px;/);
+	});
+});
