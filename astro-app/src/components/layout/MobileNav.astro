@@ -59,6 +59,8 @@ const lang = langOf(Astro.url);
 	position: fixed;
 	inset: 0;
 	z-index: 200;
+	// The closed panel waits off screen on the right: clipped here, iOS Safari can't scroll to it.
+	overflow: hidden;
 	visibility: hidden;
 	transition: visibility .3s;
 	&.is-open {
