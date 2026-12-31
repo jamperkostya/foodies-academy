@@ -19,3 +19,13 @@ describe("/robots.txt", () => {
 		expect(text).not.toContain("Sitemap");
 	});
 });
+
+describe("Gift book login link", () => {
+	// Its script adds ?next=<page>#gift-book: followed, it gives Google a closed /login URL per page.
+	it("is nofollow", async () => {
+		const { readFileSync } = await import("node:fs");
+		const source = readFileSync(new URL("../src/components/layout/GiftBookBanner.astro", import.meta.url), "utf8");
+
+		expect(source.match(/<a [^>]*data-gift-login[^>]*>/)![0]).toContain('rel="nofollow"');
+	});
+});
