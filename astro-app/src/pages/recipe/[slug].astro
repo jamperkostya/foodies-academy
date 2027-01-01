@@ -22,7 +22,7 @@ import RecipeSection from "../../components/sections/RecipeSection.astro";
 import AdSlot from "../../components/ui/AdSlot.astro";
 import FeedAd from "../../components/ui/FeedAd.astro";
 import YandexRtb from "../../components/ui/YandexRtb.astro";
-import { AD_UNITS } from "../../data/ads";
+import { AD_UNITS, RSYA_INGREDIENTS_BLOCK } from "../../data/ads";
 
 import type { Recipe } from "../../types/recipe";
 import type { Review } from "../../types/review";
@@ -268,6 +268,7 @@ const recipeSchema = jsonLd({
 
 	<Section>
 		<ArticleLayout>
+			<YandexRtb host={Astro.site?.hostname} block={RSYA_INGREDIENTS_BLOCK} before />
 			<ContentBlock title={t(lang, "Ингредиенты")} id="ingredients">
 				<span slot="hint" id="ingredientsServings">{t(lang, "на {n} {word}", { n: servings, word: pluralOf(lang, servings, ["порцию", "порции", "порций"]) })}</span>
 				{/* English readers measure in metric or US units: the browser converts (scripts/recipePage.ts). */}

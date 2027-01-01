@@ -6,6 +6,7 @@ import BackToTop from "../components/layout/BackToTop.astro";
 import Toast from "../components/ui/Toast.astro";
 import SiteCounters from "../components/layout/SiteCounters.astro";
 import { adNetworkScript } from "../data/ads";
+import YandexTopAd from "../components/ui/YandexTopAd.astro";
 import CookieConsent from "../components/layout/CookieConsent.astro";
 import type { Breadcrumb } from "../types/breadcrumb";
 import type { Seo } from "../types/seo";
@@ -155,6 +156,7 @@ const breadcrumbSchema = breadcrumbs?.length
 		<Footer />
 		<BackToTop />
 		<Toast />
+		<YandexTopAd host={Astro.site?.hostname} />
 		{/* Only where SiteCounters puts the counters. */}
 		{Astro.site?.hostname === "foodies.academy" && <CookieConsent />}
 	</body>

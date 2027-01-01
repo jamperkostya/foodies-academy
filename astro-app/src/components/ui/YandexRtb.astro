@@ -9,34 +9,33 @@ const lang = langOf(Astro.url);
 interface Props {
 	// Hostname the site is built for (astro.config `site`).
 	host?: string;
+	// РСЯ block id; the one after comments by default.
+	block?: string;
+	// Stands before the content (e.g. above the ingredients): the gap goes below, not above.
+	before?: boolean;
 }
 
+const { block = RSYA_BLOCK, before = false } = Astro.props;
 const live = Astro.props.host === "foodies.academy";
 ---
 
 {
 	live ? (
-		<aside class="rtb-slot no-print" aria-label={t(lang, "Реклама")}>
-			<div id={`yandex_rtb_${RSYA_BLOCK}`} data-rtb-block={RSYA_BLOCK} />
+		<aside class:list={["rtb-slot no-print", { "rtb-slot--before": before }]} aria-label={t(lang, "Реклама")}>
+			<div id={`yandex_rtb_${block}`} data-rtb-block={block} />
 		</aside>
 	) : (
-		<aside class="rtb-slot rtb-slot--placeholder no-print" aria-hidden="true">
+		<aside class:list={["rtb-slot rtb-slot--placeholder no-print", { "rtb-slot--before": before }]} aria-hidden="true">
 			{t(lang, "Реклама")}
 		</aside>
 	)
 }
 
 <script>
-	const slots = document.querySelectorAll<HTMLElement>("[data-rtb-block]");
-	if (slots.length && document.documentElement.dataset.ads === "rsya") {
-		type Rtb = { yaContextCb?: (() => void)[]; Ya?: { Context: { AdvManager: { render: (options: object) => void } } } };
-		const w = window as unknown as Rtb;
-		const queue = (w.yaContextCb ||= []);
-		const loader = document.createElement("script");
-		loader.async = true;
-		loader.src = "https://yandex.ru/ads/system/context.js";
-		document.head.append(loader);
-		slots.forEach((slot) => queue.push(() => w.Ya?.Context.AdvManager.render({ blockId: slot.dataset.rtbBlock, renderTo: slot.id })));
+	import { renderRsya } from "../../scripts/rsya";
+
+	if (document.documentElement.dataset.ads === "rsya") {
+		document.querySelectorAll<HTMLElement>("[data-rtb-block]").forEach((slot) => renderRsya({ blockId: slot.dataset.rtbBlock, renderTo: slot.id }));
 	}
 </script>
 
@@ -51,6 +50,9 @@ const live = Astro.props.host === "foodies.academy";
 	}
 	:global(html[data-ads="rsya"]) & {
 		display: block;
+	}
+	&--before {
+		margin: 0 0 30px;
 	}
 	&--placeholder {
 		align-items: center;

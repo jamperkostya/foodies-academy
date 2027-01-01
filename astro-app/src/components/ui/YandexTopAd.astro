@@ -1,0 +1,21 @@
+---
+// РСЯ banner pinned to the top of the screen ("topAd"): Yandex draws it itself, so there is no slot.
+// Only for readers who get РСЯ (html[data-ads="rsya"], see data/ads.ts) and only on foodies.academy.
+import { RSYA_TOP_BLOCK } from "../../data/ads";
+
+interface Props {
+	// Hostname the site is built for (astro.config `site`).
+	host?: string;
+}
+---
+
+{Astro.props.host === "foodies.academy" && <span hidden data-rsya-top={RSYA_TOP_BLOCK} />}
+
+<script>
+	import { renderRsya } from "../../scripts/rsya";
+
+	const marker = document.querySelector<HTMLElement>("[data-rsya-top]");
+	if (marker && document.documentElement.dataset.ads === "rsya") {
+		renderRsya({ blockId: marker.dataset.rsyaTop, type: "topAd" });
+	}
+</script>
