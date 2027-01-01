@@ -13,6 +13,10 @@ export const AD_EVERY = 5;
 // AdSense unit, the rest get AdSense. A static site knows no IP: the region is the browser's time zone,
 // as for the cookie consent (SiteCounters.astro). BaseLayout marks <html data-ads="rsya|adsense">.
 export const RSYA_BLOCK = "R-A-20761013-12";
+// Banner pinned to the top of the screen on every page (YandexTopAd.astro).
+// Above the recipe ingredients.
+export const RSYA_INGREDIENTS_BLOCK = "R-A-20761013-14";
+export const RSYA_TOP_BLOCK = "R-A-20761013-13";
 export const RSYA_ZONES = [
 	// Russia
 	"Europe/Kaliningrad", "Europe/Moscow", "Europe/Simferopol", "Europe/Kirov", "Europe/Volgograd", "Europe/Astrakhan",
