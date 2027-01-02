@@ -22,3 +22,6 @@ export const stepName = (text: string) => {
 	const cut = sentence.slice(0, 80);
 	return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : 80).replace(/[\s,;:—-]+$/, "")}…`;
 };
+
+/** One @id for an author, so a recipe's author and the author's profile page are the same Person. */
+export const personId = (profileUrl: string) => `${profileUrl}#person`;

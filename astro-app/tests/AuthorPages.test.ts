@@ -94,6 +94,43 @@ describe("/author/[slug]", () => {
 	});
 });
 
+describe("Author ProfilePage markup", () => {
+	const profileSchema = (html: string) =>
+		[...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+			.map((m) => JSON.parse(m[1]))
+			.find((data) => data["@type"] === "ProfilePage");
+
+	it("describes the author as a Person with photo, recipe count and the @id recipes point to", async () => {
+		const schema = profileSchema(await render("mariana"));
+
+		expect(schema).toMatchObject({
+			"@context": "https://schema.org",
+			url: "https://foodies.academy/author/mariana",
+			inLanguage: "ru",
+			mainEntity: {
+				"@type": "Person",
+				"@id": "https://foodies.academy/author/mariana#person",
+				name: "Mariana Demidova",
+				image: "https://foodies.academy/mariana.jpg",
+				agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: 50 },
+			},
+		});
+		// No bio and no Yoast description: no made-up description.
+		expect(schema.mainEntity.description).toBeUndefined();
+	});
+
+	it("takes the description from the bio text and leaves out an empty photo", async () => {
+		const schema = profileSchema(await render("re_editor"));
+
+		expect(schema.mainEntity.description).toBe("Пишу о кухне.");
+		expect(schema.mainEntity).not.toHaveProperty("image");
+	});
+
+	it("is only on the first page of the list", async () => {
+		expect(profileSchema(await render("mariana", "page/2"))).toBeUndefined();
+	});
+});
+
 describe("Author bio styles", () => {
 	// The bio's own h2 at the site's 36px made a long word wider than a phone, and the page scrolled sideways.
 	it("give the bio's headings a smaller size and let long words wrap", async () => {

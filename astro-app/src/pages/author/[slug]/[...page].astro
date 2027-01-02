@@ -10,6 +10,7 @@ import AuthorRating from "../../../components/article/AuthorRating.astro";
 import AuthorFollow from "../../../components/article/AuthorFollow.astro";
 import type { AuthorProfile, AuthorSummary } from "../../../types/author";
 import { pageNumber, pageParams } from "../../../utils/pagination";
+import { jsonLd, personId } from "../../../utils/jsonLd";
 import { builds, langOf, langOfRoute, LOCALES, localize, pluralOf, recipesWord, t, withLang, type Lang } from "../../../i18n";
 const lang = langOf(Astro.url);
 
@@ -42,6 +43,30 @@ const translations = page === 1 && Array.isArray(otherAuthors) && otherAuthors.s
 	? { [lang]: localize(lang, `/author/${slug}`), [otherLang]: localize(otherLang, `/author/${slug}`) }
 	: undefined;
 
+// ProfilePage for Google's author profiles, on the first page only: the others are more of the list.
+// Description: the Yoast one, else the start of the bio; nothing rather than the template text.
+const profileUrl = new URL(localize(lang, `/author/${slug}`), Astro.site ?? "https://foodies.academy").href;
+const bioText = author.bio.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").replace(/ ([.,!?;:])/g, "$1").trim();
+const profileDescription = author.seo?.description || (bioText.length > 300 ? `${bioText.slice(0, bioText.lastIndexOf(" ", 300))}…` : bioText) || undefined;
+const profileSchema = page === 1
+	? jsonLd({
+			"@type": "ProfilePage",
+			url: profileUrl,
+			inLanguage: lang,
+			mainEntity: {
+				"@type": "Person",
+				"@id": personId(profileUrl),
+				name: author.name,
+				url: profileUrl,
+				image: author.avatar || undefined,
+				description: profileDescription,
+				worksFor: { "@type": "Organization", name: "Foodies Academy", url: new URL("/", Astro.site ?? "https://foodies.academy").href },
+				// Recipes they wrote, as the page shows them.
+				agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: author.total },
+			},
+		})
+	: "";
+
 // Only what WordPress has: no rating without rated recipes, no news tab without news.
 const stats = [
 	{ value: author.total.toLocaleString(LOCALES[lang]), label: recipesWord(lang, author.total) },
@@ -64,6 +89,8 @@ const tabs = [
 	description={t(lang, "{name}: {n} {recipes} на Foodies Academy.", { name: author.name, n: author.total, recipes: recipesWord(lang, author.total) })}
 	translations={translations}
 	breadcrumbs={[{ label: t(lang, "Авторы"), href: "/authors" }, { label: author.name }]}>
+
+	{profileSchema && <script type="application/ld+json" is:inline set:html={profileSchema} />}
 
 	<section slot="hero" class="author-hero">
 		<div class="author-hero__inner container">

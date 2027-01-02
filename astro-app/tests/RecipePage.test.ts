@@ -279,7 +279,8 @@ describe("/recipe/[slug]", () => {
 		expect(html).toMatch(/<a href="\/author\/mariana" class="author-card__link"[^>]*>\s*<img[^>]*src="https:\/\/foodies\.academy\/mariana\.jpg"[^>]*>\s*<strong[^>]*>Mariana Demidova</);
 		expect(html).toMatch(/<a href="\/author\/mariana" class="btn btn--secondary author-card__btn"[^>]*>Профиль автора</);
 		expect(html).toMatch(/author-card__info[^>]*>368 рецептов</);
-		expect(schema.author).toEqual({ "@type": "Person", name: "Mariana Demidova", url: "https://foodies.academy/author/mariana" });
+		// The same @id as the Person on the author's profile page.
+		expect(schema.author).toEqual({ "@type": "Person", "@id": "https://foodies.academy/author/mariana#person", name: "Mariana Demidova", url: "https://foodies.academy/author/mariana" });
 	});
 
 	it("shows the chef's tip from recipe_notes, and only when there is one", async () => {
