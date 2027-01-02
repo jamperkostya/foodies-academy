@@ -60,6 +60,8 @@ const profileSchema = page === 1
 				url: profileUrl,
 				image: author.avatar || undefined,
 				description: profileDescription,
+				// The author's own accounts from the WordPress profile.
+				sameAs: author.links?.length ? author.links : undefined,
 				worksFor: { "@type": "Organization", name: "Foodies Academy", url: new URL("/", Astro.site ?? "https://foodies.academy").href },
 				// Recipes they wrote, as the page shows them.
 				agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: author.total },

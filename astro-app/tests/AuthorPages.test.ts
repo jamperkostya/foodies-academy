@@ -22,7 +22,7 @@ const post: News = { ...news, id: 8, slug: "mango", title: "Как сушить 
 const profile = (author: AuthorSummary, extra: Partial<AuthorProfile>): AuthorProfile => ({
 	...author, bio: "", since: 2019, rating: 4.8, news: [], posts: [], recipes: [recipe("borscht")], total: author.recipes, page: 1, pages: 1, ...extra,
 });
-const mariana = profile(authors[0], { pages: 3, recipes: [recipe("borscht"), recipe("paella")] });
+const mariana = profile(authors[0], { pages: 3, recipes: [recipe("borscht"), recipe("paella")], links: ["https://www.instagram.com/mariana/"] });
 const platon = profile(authors[1], { bio: "<p>Пишу о <strong>кухне</strong>.</p>", rating: null, news: [news], posts: [post] });
 
 const requested: string[] = [];
@@ -112,6 +112,7 @@ describe("Author ProfilePage markup", () => {
 				"@id": "https://foodies.academy/author/mariana#person",
 				name: "Mariana Demidova",
 				image: "https://foodies.academy/mariana.jpg",
+				sameAs: ["https://www.instagram.com/mariana/"],
 				agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: 50 },
 			},
 		});
@@ -124,6 +125,7 @@ describe("Author ProfilePage markup", () => {
 
 		expect(schema.mainEntity.description).toBe("Пишу о кухне.");
 		expect(schema.mainEntity).not.toHaveProperty("image");
+		expect(schema.mainEntity).not.toHaveProperty("sameAs");
 	});
 
 	it("is only on the first page of the list", async () => {

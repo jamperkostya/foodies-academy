@@ -17,6 +17,7 @@ export interface AuthorSummary {
 export interface AuthorProfile extends Omit<AuthorSummary, 'recipes'> {
 	bio: string; // HTML, "" when not filled in WordPress
 	since: number; // registration year
+	links?: string[]; // the author's website and social accounts (Yoast "Contact info" in the profile)
 	rating: number | null; // visitors' stars; average rating of their recipes until someone rates
 	ratingCount: number; // visitors who rated the author
 	news: News[];
