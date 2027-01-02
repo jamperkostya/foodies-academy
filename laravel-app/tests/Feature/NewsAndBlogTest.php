@@ -95,6 +95,21 @@ class NewsAndBlogTest extends SiteTestCase
             ->assertJsonPath('data.posts.*.slug', ['mango']);
     }
 
+    public function test_author_page_has_the_profiles_website_and_social_links(): void
+    {
+        $author = $this->user('oleg', 'Олег');
+        $this->site()->table('users')->where('ID', $author)->update(['user_url' => 'https://oleg.example']);
+        $this->recipe('borscht', ['post_author' => $author]);
+        $this->site()->table('usermeta')->insert([
+            ['user_id' => $author, 'meta_key' => 'instagram', 'meta_value' => 'https://www.instagram.com/oleg/'],
+            ['user_id' => $author, 'meta_key' => 'twitter', 'meta_value' => '@oleg'],
+            ['user_id' => $author, 'meta_key' => 'facebook', 'meta_value' => 'not a link'],
+            ['user_id' => $author, 'meta_key' => 'youtube', 'meta_value' => ''],
+        ]);
+
+        $this->getJson('/api/authors/oleg')->assertJsonPath('data.links', ['https://oleg.example', 'https://www.instagram.com/oleg/', 'https://x.com/oleg']);
+    }
+
     public function test_author_bio_is_html_with_paragraphs(): void
     {
         $author = $this->user('oleg', 'Олег');

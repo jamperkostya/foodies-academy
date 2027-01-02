@@ -15,6 +15,9 @@ class Authors
     /** The profile's English fields (usermeta keys). */
     public const ENGLISH_FIELDS = ['bio' => 'foodies_description_en', 'title' => 'foodies_seo_title_en', 'description' => 'foodies_seo_description_en'];
 
+    /** Yoast's "Contact info" fields of the profile (usermeta): links to the author's own accounts. */
+    public const PROFILE_LINKS = ['facebook', 'instagram', 'linkedin', 'myspace', 'pinterest', 'soundcloud', 'tumblr', 'twitter', 'youtube', 'wikipedia'];
+
     private ConnectionInterface $db;
 
     public function __construct(private Recipes $recipes)
@@ -73,13 +76,14 @@ class Authors
         // HTML: the profile's bio has the visual editor; older bios are plain lines. Users have no
         // Polylang translations, so the English bio and SEO fields are the profile's own (foodies-user-profile.php).
         $profile = $this->db->table('usermeta')->where('user_id', $user->ID)
-            ->whereIn('meta_key', ['description', ...array_values(self::ENGLISH_FIELDS)])->pluck('meta_value', 'meta_key');
+            ->whereIn('meta_key', ['description', ...array_values(self::ENGLISH_FIELDS), ...self::PROFILE_LINKS])->pluck('meta_value', 'meta_key');
         $bio = WpHtml::render($profile[Lang::isDefault() ? 'description' : self::ENGLISH_FIELDS['bio']] ?? '');
 
         // array_merge, not +: "recipes" is the count in the card and the page of recipes here.
         return array_merge($this->card($user, $list['total'], $this->avatars([$user->ID])[$user->ID] ?? ''), [
             'bio' => $bio,
             'since' => (int) substr($user->user_registered, 0, 4),
+            'links' => $this->profileLinks($user->user_url, $profile),
             // Visitors' stars; until someone rates the author, the average of their recipes' ratings.
             'rating' => $visitors['average'] ?? ($ratings->isEmpty() ? null : round($ratings->avg(), 1)),
             'ratingCount' => $visitors['count'],
@@ -87,6 +91,18 @@ class Authors
             'posts' => app(Blog::class)->getByAuthor((int) $user->ID),
             'seo' => Lang::isDefault() ? app(Seo::class)->forUser($user->user_nicename) : $this->englishSeo($profile),
         ], $list);
+    }
+
+    /** The author's own pages: the profile's website and Yoast's social links (Twitter is a username there). */
+    private function profileLinks(string $website, $profile): array
+    {
+        $links = [$website, ...array_map(fn ($field) => trim($profile[$field] ?? ''), self::PROFILE_LINKS)];
+        $twitter = array_search('twitter', self::PROFILE_LINKS, true) + 1;
+        if ($links[$twitter] !== '' && ! str_starts_with($links[$twitter], 'http')) {
+            $links[$twitter] = 'https://x.com/'.ltrim($links[$twitter], '@');
+        }
+
+        return array_values(array_unique(array_filter($links, fn ($url) => preg_match('~^https?://[^\s/]+\.[^\s]+$~i', $url))));
     }
 
     /** Head tags in Seo's shape from the profile's English title and description, or null without a title. */

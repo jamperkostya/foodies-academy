@@ -22,7 +22,7 @@ const post: News = { ...news, id: 8, slug: "mango", title: "Как сушить 
 const profile = (author: AuthorSummary, extra: Partial<AuthorProfile>): AuthorProfile => ({
 	...author, bio: "", since: 2019, rating: 4.8, news: [], posts: [], recipes: [recipe("borscht")], total: author.recipes, page: 1, pages: 1, ...extra,
 });
-const mariana = profile(authors[0], { pages: 3, recipes: [recipe("borscht"), recipe("paella")] });
+const mariana = profile(authors[0], { pages: 3, recipes: [recipe("borscht"), recipe("paella")], links: ["https://www.instagram.com/mariana/"] });
 const platon = profile(authors[1], { bio: "<p>Пишу о <strong>кухне</strong>.</p>", rating: null, news: [news], posts: [post] });
 
 const requested: string[] = [];
@@ -91,6 +91,45 @@ describe("/author/[slug]", () => {
 		expect(html).toContain('href="/blog/mango"');
 		expect(html).toContain("<p>Пишу о <strong>кухне</strong>.</p>");
 		expect(html).not.toContain("средний рейтинг");
+	});
+});
+
+describe("Author ProfilePage markup", () => {
+	const profileSchema = (html: string) =>
+		[...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+			.map((m) => JSON.parse(m[1]))
+			.find((data) => data["@type"] === "ProfilePage");
+
+	it("describes the author as a Person with photo, recipe count and the @id recipes point to", async () => {
+		const schema = profileSchema(await render("mariana"));
+
+		expect(schema).toMatchObject({
+			"@context": "https://schema.org",
+			url: "https://foodies.academy/author/mariana",
+			inLanguage: "ru",
+			mainEntity: {
+				"@type": "Person",
+				"@id": "https://foodies.academy/author/mariana#person",
+				name: "Mariana Demidova",
+				image: "https://foodies.academy/mariana.jpg",
+				sameAs: ["https://www.instagram.com/mariana/"],
+				agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: 50 },
+			},
+		});
+		// No bio and no Yoast description: no made-up description.
+		expect(schema.mainEntity.description).toBeUndefined();
+	});
+
+	it("takes the description from the bio text and leaves out an empty photo", async () => {
+		const schema = profileSchema(await render("re_editor"));
+
+		expect(schema.mainEntity.description).toBe("Пишу о кухне.");
+		expect(schema.mainEntity).not.toHaveProperty("image");
+		expect(schema.mainEntity).not.toHaveProperty("sameAs");
+	});
+
+	it("is only on the first page of the list", async () => {
+		expect(profileSchema(await render("mariana", "page/2"))).toBeUndefined();
 	});
 });
 
