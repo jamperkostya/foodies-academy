@@ -1,5 +1,5 @@
 ---
-// Yandex.Metrika, Google Analytics 4 and the search consoles' ownership tags of the old site. Only on foodies.academy:
+// Yandex.Metrika, Google Analytics 4, the search consoles' ownership tags of the old site and Mitgo's (affiliate network) one. Only on foodies.academy:
 // dev and local builds would pollute the statistics.
 interface Props {
 	// Hostname the site is built for (astro.config `site`).
@@ -46,6 +46,7 @@ if(!window.foodiesCounters.needed||choice==="yes")window.foodiesCounters.load();
 		<>
 			<meta name="google-site-verification" content="xeligI0KtM3Yup2uX5Mw_AOL78FE2X3Jz4F5CmT3vdk" />
 			<meta name="yandex-verification" content="96437330454fa524" />
+			<meta name="mitgo-verification" content="fd808082-fab6-4625-ae2f-ad388dce77c1" />
 			<script is:inline set:html={counters} />
 			<noscript>
 				<div><img src={`https://mc.yandex.ru/watch/${METRIKA_ID}`} style="position:absolute;left:-9999px" alt="" /></div>
