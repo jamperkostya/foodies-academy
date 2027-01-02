@@ -10,6 +10,7 @@ describe("SiteCounters", () => {
 
 		expect(html).toContain('name="google-site-verification"');
 		expect(html).toContain('name="yandex-verification"');
+		expect(html).toContain('<meta name="mitgo-verification" content="fd808082-fab6-4625-ae2f-ad388dce77c1">');
 		expect(html).toContain('ym(51455426,"init"');
 		expect(html).toContain("https://mc.yandex.ru/watch/51455426");
 		expect(html).toContain("https://www.googletagmanager.com/gtag/js?id=G-B1B19LSS7V");
